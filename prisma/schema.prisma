@@ -1,0 +1,242 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  PREPARING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  name         String
+  passwordHash String
+  role         Role          @default(CUSTOMER)
+  phone        String?
+  city         String?
+  createdAt    DateTime      @default(now())
+  orders       Order[]
+  favorites    Favorite[]
+  coupons      Coupon[]
+  reviews      Review[]
+  stickers     Sticker[]
+  scores       GameScore[]
+  teamOrders   TeamOrder[]
+}
+
+model Product {
+  id          String      @id @default(cuid())
+  slug        String      @unique
+  name        String
+  subtitle    String
+  description String
+  category    String // camisetas, botines, balones, guantes, accesorios, running, entrenamiento, baloncesto
+  sport       String // futbol, running, baloncesto, entrenamiento
+  line        String // sub-marca: KANCHA Origen, Clásico 70, Potrero, Noche...
+  price       Int // COP
+  compareAt   Int?
+  model       String // jersey | boot | ball | glove | sock | shinguard | shorts | sneaker | bottle | bag
+  config      Json // parámetros del render 3D (colores, patrón, etc.)
+  colorName   String
+  colorHex    String
+  group       String? // agrupa colorways del mismo modelo
+  tags        String[]
+  features    String[]
+  featured    Boolean     @default(false)
+  isNew       Boolean     @default(false)
+  active      Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  variants    Variant[]
+  reviews     Review[]
+  favorites   Favorite[]
+  orderItems  OrderItem[]
+}
+
+model Variant {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  size      String
+  stock     Int     @default(0)
+  sku       String  @unique
+
+  @@unique([productId, size])
+}
+
+model Order {
+  id            String      @id @default(cuid())
+  number        String      @unique
+  userId        String?
+  user          User?       @relation(fields: [userId], references: [id])
+  email         String
+  name          String
+  phone         String
+  document      String
+  address       String
+  city          String
+  department    String
+  notes         String?
+  subtotal      Int
+  discount      Int         @default(0)
+  shipping      Int
+  total         Int
+  couponCode    String?
+  paymentMethod String
+  paymentRef    String
+  paymentDetail String?
+  status        OrderStatus @default(PAID)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  items         OrderItem[]
+}
+
+model OrderItem {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String?
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  name      String
+  size      String
+  color     String
+  qty       Int
+  unitPrice Int
+  custom    Json?
+}
+
+model Coupon {
+  id        String    @id @default(cuid())
+  code      String    @unique
+  percent   Int? // porcentaje
+  amount    Int? // monto fijo COP
+  minTotal  Int       @default(0)
+  maxUses   Int? // null = ilimitado
+  uses      Int       @default(0)
+  active    Boolean   @default(true)
+  source    String    @default("admin") // admin | penaltis | portero | album
+  userId    String? // si es personal
+  user      User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating    Int
+  title     String
+  body      String
+  createdAt DateTime @default(now())
+
+  @@unique([productId, userId])
+}
+
+model Favorite {
+  userId    String
+  productId String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, productId])
+}
+
+model Drop {
+  id          String          @id @default(cuid())
+  slug        String          @unique
+  name        String
+  tagline     String
+  description String
+  model       String
+  config      Json
+  price       Int
+  launchAt    DateTime
+  units       Int
+  waitlist    WaitlistEntry[]
+}
+
+model WaitlistEntry {
+  id        String   @id @default(cuid())
+  dropId    String
+  drop      Drop     @relation(fields: [dropId], references: [id], onDelete: Cascade)
+  email     String
+  createdAt DateTime @default(now())
+
+  @@unique([dropId, email])
+}
+
+model TeamOrder {
+  id          String   @id @default(cuid())
+  number      String   @unique
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id])
+  teamName    String
+  contactName String
+  email       String
+  phone       String
+  city        String
+  design      Json
+  players     Json
+  quantity    Int
+  unitPrice   Int
+  total       Int
+  status      String   @default("recibido") // recibido | diseño | producción | enviado
+  createdAt   DateTime @default(now())
+}
+
+model Sticker {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  code      String
+  source    String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, code])
+}
+
+model GameScore {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  alias     String
+  game      String // penaltis | portero
+  score     Int
+  createdAt DateTime @default(now())
+
+  @@index([game, score])
+}
+
+model NewsletterSub {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  topic     String
+  message   String
+  createdAt DateTime @default(now())
+}

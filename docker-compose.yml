@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kancha
+      POSTGRES_PASSWORD: kancha
+      POSTGRES_DB: kancha
+    ports:
+      - "5432:5432"
+    volumes:
+      - kancha-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kancha -d kancha"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://kancha:kancha@db:5432/kancha?schema=public
+      AUTH_SECRET: ${AUTH_SECRET:-docker-secret-kancha-cambiar-en-produccion-123456}
+    ports:
+      - "3000:3000"
+
+volumes:
+  kancha-db:

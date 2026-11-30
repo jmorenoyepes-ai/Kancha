@@ -1,0 +1,16 @@
+# dependencias y builds
+node_modules
+.next
+out
+*.tsbuildinfo
+next-env.d.ts
+
+# secretos (usa .env.example como plantilla)
+.env
+.env.local
+
+# herramientas locales
+.taste-skill
+.next-dev.log
+*.log
+AGENTS.md
