@@ -11,7 +11,7 @@ RUN apk add --no-cache libc6-compat openssl
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-ENV NEXT_TELEMETRY_DISABLED=1
+ENV NEXT_TELEMETRY_DISABLED=1 STANDALONE=1
 RUN npx prisma generate && npm run build
 
 # ---------- runtime ----------

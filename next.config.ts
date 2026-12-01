@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  output: "standalone",
+  // standalone solo para la imagen de Docker; Vercel usa su propio formato
+  output: process.env.STANDALONE === "1" ? "standalone" : undefined,
   reactStrictMode: true,
   transpilePackages: ["three"],
 };

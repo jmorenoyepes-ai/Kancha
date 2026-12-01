@@ -57,3 +57,15 @@ src/three/         modelos 3D procedurales (balón, camisetas, guayos…)
 src/data/          catálogo, álbum, drops, departamentos
 src/lib/           auth, carrito, sonido, formato, cupones
 ```
+
+## Desplegar en Vercel
+
+1. Crea una base de datos Postgres gratis (por ejemplo en [Neon](https://neon.tech)) y copia su cadena de conexión.
+2. En [vercel.com](https://vercel.com) → **Add New → Project** → importa este repositorio.
+3. En **Environment Variables** agrega:
+   - `DATABASE_URL` = la cadena de conexión de Neon
+   - `AUTH_SECRET` = un texto largo y aleatorio
+   - `COOKIE_SECURE` = `1`
+4. **Deploy**. El script `vercel-build` crea las tablas y carga el catálogo automáticamente.
+
+Cada `git push` a `main` vuelve a desplegar la web sola.
