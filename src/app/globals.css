@@ -359,3 +359,46 @@ select.input {
   background-size: 200% 100%;
   animation: shimmer 1.6s infinite;
 }
+
+/* Texto largo de ayuda */
+.prose-kancha h2 {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 800;
+  text-transform: uppercase;
+  font-size: 1.9rem;
+  margin: 2.5rem 0 0.75rem;
+}
+.prose-kancha p,
+.prose-kancha li {
+  color: var(--color-chalk-2);
+  line-height: 1.7;
+}
+.prose-kancha ul,
+.prose-kancha ol {
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.4rem;
+}
+.prose-kancha ul {
+  list-style: disc;
+}
+.prose-kancha ol {
+  list-style: decimal;
+}
+.prose-kancha table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  font-variant-numeric: tabular-nums;
+}
+.prose-kancha th,
+.prose-kancha td {
+  text-align: left;
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--color-line);
+}
+.prose-kancha th {
+  color: var(--color-chalk);
+  font-weight: 600;
+  background: var(--color-night-2);
+}

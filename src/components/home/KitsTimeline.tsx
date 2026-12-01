@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -22,6 +22,8 @@ function Jerseys({ index }: { index: React.MutableRefObject<number> }) {
   const models = useMemo(() => (ready ? KITS.map((k) => normalize(buildModel({ model: "jersey", config: k.cfg }), 2.6)) : []), [ready]);
   const root = useRef<THREE.Group>(null);
   const st = useRef({ shown: 0, flip: -1 });
+  const { viewport } = useThree();
+  const fit = Math.min(1, (viewport.width * 0.82) / 2.6);
 
   useFrame((state, dt) => {
     if (!root.current || !models.length) return;
@@ -43,7 +45,7 @@ function Jerseys({ index }: { index: React.MutableRefObject<number> }) {
   });
 
   return (
-    <group ref={root}>
+    <group ref={root} scale={fit} position-y={fit < 1 ? 0.05 : 0}>
       {models.map((m, i) => (
         <primitive key={i} object={m} />
       ))}

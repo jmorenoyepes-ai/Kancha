@@ -220,6 +220,7 @@ model GameScore {
   user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
   alias     String
   game      String // penaltis | portero
+  jti       String?  @unique // una partida = un envío
   score     Int
   createdAt DateTime @default(now())
 

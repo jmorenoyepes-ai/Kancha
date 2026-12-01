@@ -32,7 +32,7 @@ export default function ProductViewer({ model, config, flip = 0, className = "" 
   const reduce = useReducedMotion();
   const [touched, setTouched] = useState(false);
   return (
-    <div className={`relative ${className}`}>
+    <div className={/\b(absolute|fixed)\b/.test(className) ? className : `relative ${className}`}>
       <Canvas
         dpr={[1, 2]}
         camera={{ position: [0, 0.3, 5.2], fov: 32 }}

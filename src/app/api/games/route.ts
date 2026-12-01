@@ -13,7 +13,7 @@ const secret = () => new TextEncoder().encode((process.env.AUTH_SECRET || "dev")
 export async function GET(req: Request) {
   const game = new URL(req.url).searchParams.get("game") as GameId | null;
   if (!game || !(game in GAMES)) return fail("Juego inválido.");
-  const rows = await prisma.gameScore.findMany({ where: { game }, orderBy: [{ score: "desc" }, { createdAt: "asc" }], take: 10, select: { alias: true, score: true } });
+  const rows = await prisma.gameScore.findMany({ where: { game, score: { gt: 0 } }, orderBy: [{ score: "desc" }, { createdAt: "asc" }], take: 10, select: { alias: true, score: true } });
   return ok({ rows });
 }
 
@@ -28,16 +28,16 @@ export async function POST(req: Request) {
   const s = await getSession();
 
   if (p.data.action === "start") {
-    const token = await new SignJWT({ game: p.data.game, t: Date.now() })
+    const token = await new SignJWT({ game: p.data.game, t: Date.now(), jti: crypto.randomUUID() })
       .setProtectedHeader({ alg: "HS256" })
       .setExpirationTime("30m")
       .sign(secret());
     return ok({ token });
   }
 
-  let payload: { game: GameId; t: number };
+  let payload: { game: GameId; t: number; jti: string };
   try {
-    payload = (await jwtVerify(p.data.token, secret())).payload as unknown as { game: GameId; t: number };
+    payload = (await jwtVerify(p.data.token, secret())).payload as unknown as { game: GameId; t: number; jti: string };
   } catch {
     return fail("La partida expiró. Empieza otra.", 400);
   }
@@ -47,7 +47,12 @@ export async function POST(req: Request) {
   if (score > 0 && elapsed < score * rules.minMsPerUnit) return fail("Esa puntuación no cuadra con el tiempo de juego.", 400);
 
   const alias = (p.data.alias || s?.name?.split(" ")[0] || "Anónimo").slice(0, 16);
-  if (score > 0) await prisma.gameScore.create({ data: { game: payload.game, score, alias, userId: s?.uid } });
+  // cada token se puede usar una sola vez (jti único en la base)
+  try {
+    await prisma.gameScore.create({ data: { game: payload.game, score, alias, userId: s?.uid, jti: payload.jti } });
+  } catch {
+    return fail("Esta partida ya se registró. Empieza otra.", 409);
+  }
 
   const result: { coupon?: { code: string; percent: number }; sticker?: string; reason?: string } = {};
 

@@ -42,7 +42,7 @@ export default function Footer() {
   const pathname = usePathname();
   const [email, setEmail] = useState("");
   const [sending, setSending] = useState(false);
-  if (pathname.startsWith("/admin")) return null;
+  if (pathname.startsWith("/admin") || pathname.startsWith("/juegos/") || pathname === "/personaliza") return null;
 
   async function subscribe(e: React.FormEvent) {
     e.preventDefault();

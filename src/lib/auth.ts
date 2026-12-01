@@ -17,7 +17,8 @@ export async function createSession(s: Session) {
   (await cookies()).set(COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production" && process.env.INSECURE_COOKIES !== "1",
+    // actívalo (COOKIE_SECURE=1) cuando la web corra detrás de HTTPS
+    secure: process.env.COOKIE_SECURE === "1",
     path: "/",
     maxAge: 60 * 60 * 24 * 30,
   });

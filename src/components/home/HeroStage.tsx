@@ -72,7 +72,7 @@ function Ball({ shared, reduce }: { shared: React.MutableRefObject<Shared>; redu
     const prevX = g.position.x;
     g.position.x = THREE.MathUtils.damp(g.position.x, x, 6, dt);
     g.position.z = THREE.MathUtils.damp(g.position.z, z, 6, dt);
-    const lift = mobile ? THREE.MathUtils.lerp(1.15, 0.9, t) : 0;
+    const lift = mobile ? THREE.MathUtils.lerp(2.35, 1.9, t) : 0;
     g.position.y = p.y + lift;
 
     // rodar de verdad: el giro corresponde a la distancia recorrida
@@ -120,7 +120,7 @@ function CameraRig({ shared }: { shared: React.MutableRefObject<Shared> }) {
     const t = THREE.MathUtils.smoothstep(progress, 0.1, 0.9);
     const tx = pointer.x * 0.25;
     const ty = THREE.MathUtils.lerp(0.7, 0.15, t) + pointer.y * 0.12;
-    const tz = THREE.MathUtils.lerp(mobile ? 9.5 : 7.2, mobile ? 9 : 6.2, t);
+    const tz = THREE.MathUtils.lerp(mobile ? 11 : 7.2, mobile ? 10.5 : 6.2, t);
     camera.position.x = THREE.MathUtils.damp(camera.position.x, tx, 3, dt);
     camera.position.y = THREE.MathUtils.damp(camera.position.y, ty, 3, dt);
     camera.position.z = THREE.MathUtils.damp(camera.position.z, tz, 3, dt);
@@ -194,6 +194,8 @@ export default function HeroStage() {
         />
       </div>
 
+      {/* en móvil el texto va abajo: degradado para leerlo sobre el césped */}
+      <div aria-hidden className="pointer-events-none sticky top-0 -mt-[100svh] h-svh bg-gradient-to-t from-night via-night/70 via-45% to-transparent to-70% md:hidden" />
       <div className="relative z-10 -mt-[100svh]">
         {/* Pantalla 1: hero */}
         <div className="wrap flex h-svh flex-col justify-end pb-[12svh] md:justify-center md:pb-0">

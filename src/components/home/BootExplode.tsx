@@ -76,7 +76,7 @@ function Boot({
 
   if (!obj) return null;
   return (
-    <group ref={root} scale={mobile ? 0.78 : 1.05} position={[mobile ? -0.15 : 0.35, mobile ? 0.7 : 0, 0]}>
+    <group ref={root} scale={mobile ? 0.5 : 1.05} position={[mobile ? 0 : 0.35, mobile ? 1.55 : 0, 0]}>
       <primitive object={obj} />
     </group>
   );
@@ -129,7 +129,7 @@ export default function BootExplode({ productSlug = "origen-elite-fg-verde", pri
         </Canvas>
 
         {/* leyenda de piezas (columna derecha) */}
-        <div aria-hidden className="pointer-events-none absolute inset-y-0 right-[max(16px,calc((100vw-var(--wrap))/2))] top-0 w-[150px] md:w-[210px]">
+        <div aria-hidden className="pointer-events-none absolute inset-y-0 hidden md:block right-[max(16px,calc((100vw-var(--wrap))/2))] top-0 w-[150px] md:w-[210px]">
           {legend.map((l, i) => (
             <div
               key={l.label}
@@ -149,6 +149,7 @@ export default function BootExplode({ productSlug = "origen-elite-fg-verde", pri
         </div>
 
         <div className="wrap relative z-10 flex h-full flex-col justify-end pb-[8svh] md:justify-center md:pb-0">
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[62%] bg-gradient-to-t from-night via-night/85 to-transparent md:hidden" />
           <div className="max-w-[380px]">
             <p className="eyebrow">{copy.k}</p>
             <h2 id="boot-title" className="display mt-3 text-[clamp(2.8rem,5.2vw,4.6rem)]">
