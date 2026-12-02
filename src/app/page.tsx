@@ -12,15 +12,11 @@ import { formatCOP } from "@/lib/format";
 import { TEAM_TIERS } from "@/lib/team";
 import { STICKERS } from "@/data/album";
 import { GAMES } from "@/lib/games";
+import { CATEGORY_TILES, GAME_ART } from "@/data/showcase";
 
 export const dynamic = "force-dynamic";
 
-const CATS = [
-  { href: "/tienda?categoria=camisetas", label: "Camisetas", model: "jersey", config: { base: "#7a1f2b", secondary: "#f2e8d5", accent: "#e3b04b", pattern: "solid", collar: "polo", retro: true } },
-  { href: "/tienda?categoria=botines", label: "Guayos", model: "boot", config: { kind: "boot", upper: "#121614", sole: "#d7ff3a", accent: "#d7ff3a", laces: "#121614", stripe: "bolt" } },
-  { href: "/tienda?categoria=balones", label: "Balones", model: "ball", config: { kind: "soccer", primary: "#f4f1ea", secondary: "#1d6b3c", seam: "#c9c1ad" } },
-  { href: "/tienda?categoria=guantes", label: "Guantes", model: "glove", config: { palm: "#e9e4d8", back: "#e8622c", accent: "#111614" } },
-];
+const CATS = CATEGORY_TILES;
 
 export default async function Home() {
   const [featured, drop] = await Promise.all([
@@ -100,11 +96,11 @@ export default async function Home() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             {[
-              { k: "penaltis" as const, href: "/juegos/penaltis", model: "ball", config: { kind: "soccer", primary: "#d7ff3a", secondary: "#111614", seam: "#9cba1f" } },
-              { k: "portero" as const, href: "/juegos/portero", model: "glove", config: { palm: "#d7ff3a", back: "#111614", accent: "#d7ff3a" } },
+              { k: "penaltis" as const, href: "/juegos/penaltis", ...GAME_ART.penaltis },
+              { k: "portero" as const, href: "/juegos/portero", ...GAME_ART.portero },
             ].map((g) => (
               <Link key={g.k} href={g.href} className="card-lift group rounded-[26px] bg-night/80 p-5 backdrop-blur">
-                <ProductImage model={g.model} config={g.config} alt="" className="aspect-square transition-transform duration-500 group-hover:scale-[1.04]" />
+                <ProductImage model={g.model} config={g.config as Record<string, unknown>} alt="" className="aspect-square transition-transform duration-500 group-hover:scale-[1.04]" />
                 <p className="display mt-2 text-3xl">{GAMES[g.k].title}</p>
                 <p className="mt-1 text-sm text-chalk-2">
                   {GAMES[g.k].goal} {GAMES[g.k].unit} = {GAMES[g.k].percent}% de descuento

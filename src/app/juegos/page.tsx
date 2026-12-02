@@ -4,19 +4,18 @@ import { prisma } from "@/lib/prisma";
 import { GAMES, type GameId } from "@/lib/games";
 import ProductImage from "@/components/ProductImage";
 import { IconArrow } from "@/components/icons";
+import { GAME_ART } from "@/data/showcase";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Juegos y cupones", description: "Gana cupones de descuento cobrando penaltis o atajando remates en 3D." };
 
-const ART: Record<GameId, { model: string; config: Record<string, unknown>; how: string[] }> = {
+const ART: Record<GameId, { model: string; config: object; how: string[] }> = {
   penaltis: {
-    model: "ball",
-    config: { kind: "soccer", primary: "#d7ff3a", secondary: "#111614", seam: "#9cba1f" },
+    ...GAME_ART.penaltis,
     how: ["Apunta con el ratón a cualquier punto del arco.", "Mantén presionado: la barra de potencia sube y baja.", "Suelta en el punto justo. Arriba del todo, se va por encima.", "El arquero aprende hacia dónde pateas."],
   },
   portero: {
-    model: "glove",
-    config: { palm: "#d7ff3a", back: "#111614", accent: "#d7ff3a" },
+    ...GAME_ART.portero,
     how: ["Tus guantes siguen el ratón o tu dedo.", "Los remates salen de cualquier punto del campo.", "Con el tiempo patean más fuerte, con efecto y con bote.", "Tres goles en contra y se acaba."],
   },
 };
@@ -39,7 +38,7 @@ export default async function Juegos() {
         {(Object.keys(GAMES) as GameId[]).map((g, i) => (
           <article key={g} className="overflow-hidden rounded-[32px] border border-line bg-night-2">
             <div className="relative aspect-[16/9] bg-[radial-gradient(70%_80%_at_50%_40%,#1d6b3c_0%,#0c1912_80%)]">
-              <ProductImage model={ART[g].model} config={ART[g].config} alt="" className="absolute inset-[12%]" />
+              <ProductImage model={ART[g].model} config={ART[g].config as Record<string, unknown>} alt="" className="absolute inset-[12%]" />
               <span className="absolute left-5 top-5 rounded-full bg-gold px-3 py-1.5 text-xs font-bold uppercase text-night">
                 {GAMES[g].goal} {GAMES[g].unit} = {GAMES[g].percent}% off
               </span>
