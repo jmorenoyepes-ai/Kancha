@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { createSession, destroySession } from "@/lib/auth";
 import { emailSchema, fail, ok, parse } from "@/lib/api";
+import { rateLimit } from "@/lib/ratelimit";
 
 const schema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("login"), email: emailSchema, password: z.string().min(1, "Escribe tu contraseña.") }),
@@ -27,6 +28,8 @@ export async function POST(req: Request) {
     await destroySession();
     return ok();
   }
+
+  if (!(await rateLimit("auth", 20, 10 * 60_000))) return fail("Demasiados intentos. Espera unos minutos.", 429);
 
   if (d.action === "register") {
     const exists = await prisma.user.findUnique({ where: { email: d.email } });

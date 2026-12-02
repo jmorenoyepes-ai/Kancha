@@ -1,8 +1,10 @@
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { emailSchema, ok, parse } from "@/lib/api";
+import { rateLimit } from "@/lib/ratelimit";
+import { emailSchema, fail, ok, parse } from "@/lib/api";
 
 export async function POST(req: Request) {
+  if (!(await rateLimit("contact", 5, 10 * 60_000))) return fail("Enviaste muchos mensajes seguidos. Espera unos minutos.", 429);
   const p = await parse(
     req,
     z.object({

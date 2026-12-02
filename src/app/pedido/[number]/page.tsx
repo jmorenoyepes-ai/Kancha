@@ -3,7 +3,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { checkOrderToken, getSession } from "@/lib/auth";
 import { formatCOP, formatDateTime, STATUS_LABEL } from "@/lib/format";
 import { STICKERS } from "@/data/album";
 import ProductImage from "@/components/ProductImage";
@@ -25,7 +25,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const session = await getSession();
   const jar = await cookies();
   const mine = (jar.get("kancha_orders")?.value ?? "").split(",").includes(order.number);
-  const allowed = mine || (session && (session.uid === order.userId || session.role === "ADMIN")) || sp.email?.toLowerCase() === order.email;
+  const allowed = mine || (session && (session.uid === order.userId || session.role === "ADMIN")) || checkOrderToken(order.number, order.email, sp.t);
   if (!allowed) notFound();
 
   const fresh = sp.nuevo === "1";
@@ -37,7 +37,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       <p className="eyebrow">Pedido {order.number}</p>
       <h1 className="display mt-3 text-[clamp(3rem,7vw,6rem)]">{fresh ? (order.status === "PENDING" ? "Pedido confirmado" : "¡Golazo! Pago aprobado") : STATUS_LABEL[order.status]}</h1>
       <p className="mt-3 max-w-xl text-lg text-chalk-2">
-        {fresh ? `Te enviamos el resumen a ${order.email}. ` : ""}
+        {fresh ? "Guarda el número del pedido para consultarlo cuando quieras. " : ""}
         {order.status === "CANCELLED" ? "Este pedido fue cancelado y el stock se devolvió." : `Entrega en ${order.city}, ${order.department}.`}
       </p>
 

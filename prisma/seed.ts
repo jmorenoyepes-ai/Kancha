@@ -23,7 +23,7 @@ async function main() {
     create: { email: "hincha@kancha.test", name: "Hincha de prueba", passwordHash: hash, city: "Medellín" },
   });
 
-  // Productos (upsert por slug; el stock solo se fija la primera vez)
+  // Productos: solo se crean si no existen. Nunca se pisan precios, textos ni stock editados en el admin.
   for (const p of CATALOG) {
     const data = {
       name: p.name,
@@ -46,7 +46,7 @@ async function main() {
     };
     const product = await prisma.product.upsert({
       where: { slug: p.slug },
-      update: data,
+      update: {},
       create: { slug: p.slug, ...data },
     });
     for (const size of p.sizes) {

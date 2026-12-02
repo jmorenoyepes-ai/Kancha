@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getSession } from "@/lib/auth";
+import { getAdmin, getSession } from "@/lib/auth";
 import { Logo } from "@/components/icons";
 import AdminNav from "@/components/admin/AdminNav";
 
@@ -10,7 +10,8 @@ export const dynamic = "force-dynamic";
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const s = await getSession();
   if (!s) redirect("/cuenta/ingresar?volver=/admin");
-  if (s.role !== "ADMIN") redirect("/cuenta");
+  const admin = await getAdmin();
+  if (!admin) redirect("/cuenta");
   return (
     <div className="grid min-h-svh lg:grid-cols-[240px_1fr]">
       <aside className="border-b border-line bg-night-2 p-5 lg:sticky lg:top-0 lg:h-svh lg:border-b-0 lg:border-r">

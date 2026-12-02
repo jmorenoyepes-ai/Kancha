@@ -7,6 +7,7 @@ import { useCart, cartSubtotal } from "@/lib/cart";
 import { formatCOP, shippingFor } from "@/lib/format";
 import { DEPARTMENTS, PSE_BANKS } from "@/data/colombia";
 import { sfx } from "@/lib/sound";
+import { validateCard } from "@/lib/payments";
 import Summary from "./Summary";
 import { IconLock } from "../icons";
 
@@ -90,10 +91,12 @@ export default function Checkout({ user }: { user: User }) {
     if (!f.city) e["customer.city"] = "Elige la ciudad.";
     if (f.address.trim().length < 6) e["customer.address"] = "Escribe la dirección completa.";
     if (method === "card") {
-      if (card.number.replace(/\D/g, "").length < 14) e.number = "Número de tarjeta incompleto.";
-      if (card.holder.trim().length < 3) e["payment.holder"] = "Nombre como aparece en la tarjeta.";
-      if (!/^\d{2}\/\d{2}$/.test(card.exp)) e.exp = "Usa el formato MM/AA.";
-      if (!/^\d{3,4}$/.test(card.cvc)) e.cvc = "3 o 4 dígitos.";
+      // misma validación que la pasarela del servidor (src/lib/payments.ts)
+      const ce = validateCard(card);
+      if (ce.number) e.number = ce.number;
+      if (ce.holder) e["payment.holder"] = ce.holder;
+      if (ce.exp) e.exp = ce.exp;
+      if (ce.cvc) e.cvc = ce.cvc;
     }
     if (method === "pse" && !pse.bank) e.bank = "Elige tu banco.";
     if (method === "nequi" && !/^3\d{9}$/.test(nequi)) e.phone = "Celular de Nequi de 10 dígitos.";
@@ -129,17 +132,25 @@ export default function Checkout({ user }: { user: User }) {
             ? { method, phone: nequi }
             : { method };
 
-    const r = await fetch("/api/checkout", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        items: items.map((i) => ({ productId: i.productId, size: i.size, qty: i.qty, custom: i.custom })),
-        customer: f,
-        payment,
-        coupon: coupon?.code,
-      }),
-    });
-    const d = await r.json();
+    let r: Response;
+    let d: { error?: string; fields?: Record<string, string>; number?: string; stickers?: string[] };
+    try {
+      r = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          items: items.map((i) => ({ productId: i.productId, size: i.size, qty: i.qty, custom: i.custom })),
+          customer: f,
+          payment,
+          coupon: coupon?.code,
+        }),
+      });
+      d = await r.json();
+    } catch {
+      setStage("idle");
+      setBanner("Se perdió la conexión antes de confirmar el pago. Revisa tu internet e inténtalo de nuevo; no se hizo ningún cobro.");
+      return;
+    }
     if (!r.ok) {
       setStage("idle");
       setBanner(d.error ?? "No pudimos procesar el pago.");

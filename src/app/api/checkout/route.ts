@@ -7,6 +7,8 @@ import { checkCoupon } from "@/lib/coupons";
 import { CUSTOM_NAME_FEE, CUSTOM_NUMBER_FEE, shippingFor } from "@/lib/format";
 import { drawStickers } from "@/data/album";
 import { jerseyDesignSchema } from "@/lib/design";
+import { cardBrand, DECLINED_CARDS, digits, validateCard } from "@/lib/payments";
+import { rateLimit } from "@/lib/ratelimit";
 
 const item = z.object({
   productId: z.string(),
@@ -49,29 +51,6 @@ const schema = z.object({
   coupon: z.string().optional(),
 });
 
-function luhn(num: string) {
-  let sum = 0;
-  let alt = false;
-  for (let i = num.length - 1; i >= 0; i--) {
-    let n = +num[i];
-    if (alt) {
-      n *= 2;
-      if (n > 9) n -= 9;
-    }
-    sum += n;
-    alt = !alt;
-  }
-  return sum % 10 === 0;
-}
-
-function brand(num: string) {
-  if (/^4/.test(num)) return "Visa";
-  if (/^(5[1-5]|2[2-7])/.test(num)) return "Mastercard";
-  if (/^3[47]/.test(num)) return "American Express";
-  if (/^(36|38|30[0-5])/.test(num)) return "Diners";
-  return "Tarjeta";
-}
-
 /** Pasarela simulada: devuelve aprobación o rechazo con motivo, como lo haría un procesador real */
 function gateway(p: z.infer<typeof schema>["payment"], total: number):
   | { approved: true; ref: string; detail: string; status: "PAID" | "PENDING" }
@@ -79,20 +58,12 @@ function gateway(p: z.infer<typeof schema>["payment"], total: number):
   const ref = "KP-" + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase();
   switch (p.method) {
     case "card": {
-      const num = p.number.replace(/\D/g, "");
-      if (num.length < 14 || num.length > 19 || !luhn(num)) return { approved: false, reason: "El número de tarjeta no es válido.", field: "number" };
-      const m = p.exp.match(/^(\d{2})\s*\/\s*(\d{2})$/);
-      if (!m) return { approved: false, reason: "Fecha de vencimiento inválida (MM/AA).", field: "exp" };
-      const month = +m[1], year = 2000 + +m[2];
-      const now = new Date();
-      if (month < 1 || month > 12 || year < now.getFullYear() || (year === now.getFullYear() && month < now.getMonth() + 1))
-        return { approved: false, reason: "La tarjeta está vencida.", field: "exp" };
-      const cvcLen = brand(num) === "American Express" ? 4 : 3;
-      if (!new RegExp(`^\\d{${cvcLen}}$`).test(p.cvc)) return { approved: false, reason: `El código de seguridad tiene ${cvcLen} dígitos.`, field: "cvc" };
-      if (num === "4000000000000002") return { approved: false, reason: "Pago rechazado por el banco: fondos insuficientes." };
-      if (num === "4000000000009995") return { approved: false, reason: "Pago rechazado: la tarjeta está bloqueada. Comunícate con tu banco." };
-      if (num === "4000000000000069") return { approved: false, reason: "Pago rechazado: el banco no autorizó la transacción." };
-      return { approved: true, ref, detail: `${brand(num)} •••• ${num.slice(-4)} · ${p.installments} ${p.installments === 1 ? "cuota" : "cuotas"}`, status: "PAID" };
+      const num = digits(p.number);
+      const errors = validateCard(p);
+      const first = (Object.keys(errors) as (keyof typeof errors)[])[0];
+      if (first) return { approved: false, reason: errors[first]!, field: first === "holder" ? "payment.holder" : first };
+      if (DECLINED_CARDS[num]) return { approved: false, reason: DECLINED_CARDS[num] };
+      return { approved: true, ref, detail: `${cardBrand(num)} •••• ${num.slice(-4)} · ${p.installments} ${p.installments === 1 ? "cuota" : "cuotas"}`, status: "PAID" };
     }
     case "pse":
       if (p.bank === "Banco de Pruebas Rechazo") return { approved: false, reason: "El banco rechazó la transacción PSE." };
@@ -109,13 +80,18 @@ function gateway(p: z.infer<typeof schema>["payment"], total: number):
   }
 }
 
+/** KCH-AAMMDD-XXXXXX: 6 caracteres aleatorios (≈ 900 millones de combinaciones por día) */
 function orderNumber() {
   const d = new Date();
   const ymd = `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
-  return `KCH-${ymd}-${Math.floor(1000 + Math.random() * 9000)}`;
+  const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let r = "";
+  for (let i = 0; i < 6; i++) r += abc[Math.floor(Math.random() * abc.length)];
+  return `KCH-${ymd}-${r}`;
 }
 
 export async function POST(req: Request) {
+  if (!(await rateLimit("checkout", 20, 10 * 60_000))) return fail("Demasiados intentos de pago. Espera unos minutos.", 429);
   const p = await parse(req, schema);
   if ("res" in p) return p.res;
   const { items, customer, payment, coupon } = p.data;
@@ -171,7 +147,7 @@ export async function POST(req: Request) {
 
   // 4. Transacción: descontar stock de forma atómica y crear el pedido
   try {
-    const order = await prisma.$transaction(async (tx) => {
+    const createOrder = () => prisma.$transaction(async (tx) => {
       for (const l of lines) {
         const r = await tx.variant.updateMany({ where: { id: l.variant.id, stock: { gte: l.qty } }, data: { stock: { decrement: l.qty } } });
         if (r.count === 0) throw new Error(`STOCK:${l.prod.name} talla ${l.variant.size}`);
@@ -208,6 +184,16 @@ export async function POST(req: Request) {
         },
       });
     });
+    let order: Awaited<ReturnType<typeof createOrder>> | null = null;
+    for (let attempt = 0; attempt < 3 && !order; attempt++) {
+      try {
+        order = await createOrder();
+      } catch (e) {
+        const code = (e as { code?: string }).code;
+        if (code !== "P2002" || attempt === 2) throw e; // otro error, o se agotaron los reintentos
+      }
+    }
+    if (!order) throw new Error("ORDER");
 
     // 5. Premio: cromos del álbum para cuentas registradas
     let stickers: string[] = [];

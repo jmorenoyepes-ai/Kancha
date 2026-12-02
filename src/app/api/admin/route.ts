@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { getAdmin } from "@/lib/auth";
 import { fail, ok, parse } from "@/lib/api";
 
 const schema = z.discriminatedUnion("action", [
@@ -53,8 +53,8 @@ function slugify(s: string) {
 }
 
 export async function POST(req: Request) {
-  const s = await getSession();
-  if (!s || s.role !== "ADMIN") return fail("No autorizado.", 403);
+  const admin = await getAdmin();
+  if (!admin) return fail("No autorizado.", 403);
   const p = await parse(req, schema);
   if ("res" in p) return p.res;
   const d = p.data;
