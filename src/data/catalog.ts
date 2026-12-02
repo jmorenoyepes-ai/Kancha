@@ -680,7 +680,7 @@ export const CATALOG: CatalogItem[] = [
     line: "Aro",
     price: 469900,
     model: "sneaker",
-    config: { kind: "sneaker", upper: "#f4f1ea", sole: "#7a1f2b", accent: "#7a1f2b", laces: "#f4f1ea", stripe: "bolt" },
+    config: { kind: "high", upper: "#f4f1ea", sole: "#7a1f2b", accent: "#7a1f2b", laces: "#f4f1ea", stripe: "bolt" },
     colorName: "Blanco y burdeos",
     colorHex: "#f4f1ea",
     tags: ["tenis", "baloncesto"],

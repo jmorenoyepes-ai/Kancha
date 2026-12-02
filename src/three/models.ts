@@ -115,7 +115,7 @@ function upperTexture(cfg: BootConfig) {
 }
 
 export function buildBoot(cfg: BootConfig) {
-  const sneaker = cfg.kind === "sneaker";
+  const sneaker = cfg.kind === "sneaker" || cfg.kind === "high";
   const turf = cfg.kind === "turf";
   const group = new THREE.Group();
   const parts: ExplodePart[] = [];

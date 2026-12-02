@@ -1,7 +1,7 @@
 // Clave estable de un render: el mismo producto con la misma configuración siempre da el mismo nombre de archivo.
 // Se usa para servir imágenes pre-renderizadas desde /public/renders/<clave>.webp
 
-export const RENDER_VERSION = "r4"; // súbela cuando cambie cómo se dibujan los modelos y vuelve a generar las imágenes
+export const RENDER_VERSION = "r5"; // súbela cuando cambie cómo se dibujan los modelos y vuelve a generar las imágenes
 
 function stable(v: unknown): string {
   if (Array.isArray(v)) return `[${v.map(stable).join(",")}]`;

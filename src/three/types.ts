@@ -23,7 +23,8 @@ export type JerseyConfig = {
 };
 
 export type BootConfig = {
-  kind: "boot" | "sneaker" | "turf";
+  /** boot: guayo de tacos · turf: sintética · sneaker: tenis bajo (running, microfútbol) · high: bota de baloncesto */
+  kind: "boot" | "sneaker" | "turf" | "high";
   upper: string;
   sole: string;
   accent: string;

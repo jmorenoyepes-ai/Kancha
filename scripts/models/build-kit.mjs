@@ -111,8 +111,8 @@ for (const P of PIECES) {
       void e1;
     }
     if (agree < 0) for (const f of faces) [f[1], f[2]] = [f[2], f[1]];
-    // CLO exporta las prendas mirando hacia -z (la punta de las medias apunta hacia atrás): media vuelta
-    for (let i = 0; i < V.length; i += 3) (V[i] = -V[i]), (V[i + 2] = -V[i + 2]);
+    // el frente de las prendas de CLO mira hacia +z (el escote, más bajo, queda adelante): no se gira.
+    // Ojo: el visor de producto gira solo, así que no hay que juzgar el frente por una sola captura.
     console.log(`  ${P.name}: caras ${agree < 0 ? "invertidas" : "bien orientadas"}`);
   }
 

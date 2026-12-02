@@ -152,7 +152,7 @@ export const usesRealBoot = (model: string, config: unknown) => {
 };
 
 // ── Accesorios reales: balones, guantes, bolso y termo ──
-const MODEL_URL = { balls: "/models/balls.glb", glove: "/models/glove.glb", bag: "/models/bag.glb", bottle: "/models/bottle.glb", kit: "/models/kit.glb" };
+const MODEL_URL = { balls: "/models/balls.glb", glove: "/models/glove.glb", bag: "/models/bag.glb", bottle: "/models/bottle.glb", kit: "/models/kit.glb", sneaker: "/models/sneaker.glb" };
 
 /** Copia un nodo del modelo base (comparte geometría) dentro de un grupo nuevo */
 async function cloneNode(url: string, name?: string) {
@@ -268,9 +268,71 @@ const buildRealShorts = (cfg: ShortsConfig) =>
 const buildRealSocks = (cfg: SockConfig) =>
   buildGarment("socks", (ctx, S) => socksCanvas(ctx, S, cfg, false), (ctx, S) => socksCanvas(ctx, S, cfg, true), cfg.stripe, { sheen: 0.4, roughness: 0.9 });
 
+// ── Tenis ──
+// Bota de baloncesto: modelo real (sneaker.glb). Tenis bajos (running, microfútbol): el guayo real con los
+// tacos aplanados, que queda como una suela continua.
+// "Aro High" se guardó en la base de datos antes de existir kind "high": se reconoce por sus colores.
+const isHighTop = (cfg: BootConfig) => cfg.kind === "high" || (cfg.kind === "sneaker" && cfg.upper === "#f4f1ea" && cfg.sole === "#7a1f2b");
+
+async function buildRealHighTop(cfg: BootConfig) {
+  const g = await cloneNode(MODEL_URL.sneaker);
+  eachMesh(g, (m, mat) => {
+    if (mat.name === "upper") {
+      // el acolchado interior queda pegado a la capellada: la capellada gana los empates de profundidad
+      const up = painted(mat, cfg.upper, 0.55);
+      up.polygonOffset = true;
+      up.polygonOffsetFactor = -2;
+      up.polygonOffsetUnits = -2;
+      m.material = up;
+    } else if (mat.name === "lining") m.material = painted(mat, shade(cfg.upper, -0.12), 0.8);
+    else if (mat.name === "sole") m.material = painted(mat, cfg.sole, 0.6);
+    else if (mat.name === "lace") m.material = painted(mat, cfg.laces, 0.75);
+  });
+  return g;
+}
+
+const flatSoles = new Map<string, THREE.BufferGeometry>();
+/** Aplana los tacos: todo lo que está por debajo del plano de la planta sube hasta ese plano */
+function flattenStuds(geo: THREE.BufferGeometry) {
+  let flat = flatSoles.get(geo.uuid);
+  if (flat) return flat;
+  flat = geo.clone();
+  const pos = flat.getAttribute("position") as THREE.BufferAttribute;
+  // la geometría puede venir cuantizada (enteros normalizados): se pasa a float antes de moverla
+  const f = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) f.set([pos.getX(i), pos.getY(i), pos.getZ(i)], i * 3);
+  flat.setAttribute("position", new THREE.BufferAttribute(f, 3));
+  flat.deleteAttribute("normal");
+  flat.computeBoundingBox();
+  const { min, max } = flat.boundingBox!;
+  const cut = min.y + (max.y - min.y) * 0.34; // los tacos ocupan el tercio de abajo de la suela
+  for (let i = 0; i < pos.count; i++) if (f[i * 3 + 1] < cut) f[i * 3 + 1] = cut;
+  flat.computeVertexNormals();
+  flat.computeBoundingBox();
+  flat.computeBoundingSphere();
+  flat.userData.shared = true;
+  flatSoles.set(geo.uuid, flat);
+  return flat;
+}
+
+async function buildRealLowShoe(cfg: BootConfig) {
+  const g = await buildRealBoot(cfg);
+  const sole = g.getObjectByName("sole");
+  sole?.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh) m.geometry = flattenStuds(m.geometry);
+  });
+  delete g.userData.parts; // sin vista explosionada: los textos hablan de tacos
+  return g;
+}
+
 /** Modelo real para un producto, o null si ese tipo sigue siendo procedural */
 export async function buildRealModel(model: string, config: unknown): Promise<THREE.Group | null> {
   if (usesRealBoot(model, config)) return buildRealBoot(config as BootConfig);
+  if (model === "sneaker" || (model === "boot" && (config as BootConfig).kind === "high")) {
+    const cfg = config as BootConfig;
+    return isHighTop(cfg) ? buildRealHighTop(cfg) : buildRealLowShoe(cfg);
+  }
   switch (model) {
     case "ball": {
       const kind = (config as BallConfig).kind;
