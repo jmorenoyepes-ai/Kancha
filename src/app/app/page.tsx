@@ -58,7 +58,7 @@ export default async function AppPage() {
           </div>
         </div>
 
-        <div className="relative mx-auto flex w-full max-w-[460px] items-end justify-center gap-5">
+        <div className="relative mx-auto flex w-full max-w-[460px] flex-col items-center justify-center gap-5 sm:flex-row sm:items-end">
           {/* celular con la pantalla del juego */}
           <div className="relative w-[230px] shrink-0 rounded-[38px] border border-line bg-night p-2.5 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.8)] sm:w-[250px]">
             <div className="overflow-hidden rounded-[30px] bg-[radial-gradient(120%_80%_at_50%_30%,#1d4a2c_0%,#07100b_75%)]">
@@ -77,9 +77,10 @@ export default async function AppPage() {
             </div>
           </div>
           {/* código para escanear desde el computador */}
-          <div className="mb-6 hidden w-[170px] shrink-0 rounded-[24px] bg-chalk p-4 text-night sm:block sm:w-[190px]">
+          <div className="w-[220px] shrink-0 rounded-[24px] bg-chalk p-4 text-night sm:mb-6 sm:w-[190px]">
             <div className="aspect-square w-full [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: qr }} role="img" aria-label={apk ? "Código QR para descargar el APK de KANCHA" : "Código QR para abrir esta página en el celular"} />
-            <p className="mt-3 text-sm font-semibold leading-snug">{apk ? "Escanéalo y descarga el APK" : "Escanéalo para abrir esta página en el celular"}</p>
+            <p className="mt-3 text-sm font-semibold leading-snug"><span className="sm:hidden">{apk ? "Compártelo: otro celular lo escanea y descarga el APK" : "Compártelo: otro celular lo escanea y abre esta página"}</span>
+              <span className="hidden sm:inline">{apk ? "Escanéalo y descarga el APK" : "Escanéalo para abrir esta página en el celular"}</span></p>
           </div>
         </div>
       </div>
