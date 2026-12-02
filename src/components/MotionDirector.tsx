@@ -26,7 +26,11 @@ const waveDelay = (i: number) => WAVE[Math.min(i, WAVE.length - 1)];
 function hero() {
   const q = (k: string) => document.querySelector<HTMLElement>(`[data-hero="${k}"]`);
   const title = q("title");
-  if (!title) return;
+  // sin titular no hay coreografía de hero: lo marcado se muestra tal cual (nunca queda oculto)
+  if (!title) {
+    gsap.set("[data-hero]", { autoAlpha: 1 });
+    return;
+  }
   const tl = gsap.timeline({ defaults: { ease: EASE }, delay: 0.1 });
   // titular (protagonista): cada palabra sale de detrás de su línea
   const split = SplitText.create(title, { type: "lines,words", mask: "lines", linesClass: "split-line" });

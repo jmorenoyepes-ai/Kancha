@@ -23,6 +23,7 @@ const COLS = [
       ["Uniformes para clubes", "/clubes"],
       ["Drops", "/drops"],
       ["Juegos y cupones", "/juegos"],
+      ["App para Android", "/app"],
       ["Álbum de cromos", "/album"],
     ],
   },

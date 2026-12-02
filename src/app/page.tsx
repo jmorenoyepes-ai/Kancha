@@ -91,9 +91,14 @@ export default async function Home() {
               Dos juegos en 3D: cobra penaltis contra un arquero que aprende de ti, o ponte los guantes y ataja. El cupón no es fácil:
               hay que hacer la racha completa.
             </p>
-            <Link href="/juegos" className="btn btn-primary mt-8">
-              Jugar ahora <IconArrow size={18} />
-            </Link>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/juegos" className="btn btn-primary">
+                Jugar ahora <IconArrow size={18} />
+              </Link>
+              <Link href="/app" className="btn btn-ghost">
+                Jugar en el celular
+              </Link>
+            </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             {[

@@ -1,6 +1,6 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
 import { prisma } from "./prisma";
 
@@ -20,8 +20,13 @@ const secret = () => new TextEncoder().encode(rawSecret());
 
 export type Session = { uid: string; role: "CUSTOMER" | "ADMIN"; name: string };
 
+/** Token de sesión (el mismo JWT de la cookie): la app móvil lo manda como "Authorization: Bearer <token>" */
+export function signSessionToken(s: Session) {
+  return new SignJWT(s).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("30d").sign(secret());
+}
+
 export async function createSession(s: Session) {
-  const token = await new SignJWT(s).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("30d").sign(secret());
+  const token = await signSessionToken(s);
   (await cookies()).set(COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
@@ -38,7 +43,9 @@ export async function destroySession() {
 
 /** Sesión leída del JWT (rápido, sin base de datos). Úsala para mostrar la interfaz. */
 export async function getSession(): Promise<Session | null> {
-  const token = (await cookies()).get(COOKIE)?.value;
+  // la web usa la cookie; la app móvil, el encabezado Authorization
+  const bearer = (await headers()).get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
+  const token = bearer ?? (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, secret());
