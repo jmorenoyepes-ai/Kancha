@@ -11,6 +11,7 @@ import { blend, loadPlayer, POSES, runPose, type PlayerRig, type Pose } from "@/
 import { useGameSession } from "./useGameSession";
 import ResultModal from "./ResultModal";
 import { GAMES, penaltyKeeper } from "@/lib/games";
+import { toApp } from "@/lib/embed";
 import { sfx } from "@/lib/sound";
 
 const RULES = GAMES.penaltis;
@@ -336,6 +337,7 @@ export default function Penalties() {
 
   async function onOutcome(o: Outcome) {
     const g = gs.current;
+    toApp({ type: "event", game: "penaltis", event: o });
     const msg = { gol: "¡GOOOL!", atajada: "¡Atajada!", afuera: "Afuera", palo: "¡Palo!", nubes: "A las nubes" }[o];
     if (o === "gol") {
       g.streak++;

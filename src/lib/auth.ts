@@ -37,6 +37,17 @@ export async function createSession(s: Session) {
   });
 }
 
+/** Abre la sesión web con un token emitido antes (la app lo pasa al abrir un juego embebido). Devuelve false si no es válido. */
+export async function sessionFromToken(token: string) {
+  try {
+    await jwtVerify(token, secret());
+  } catch {
+    return false;
+  }
+  (await cookies()).set(COOKIE, token, { httpOnly: true, sameSite: "lax", secure: process.env.COOKIE_SECURE === "1", path: "/", maxAge: 60 * 60 * 24 * 30 });
+  return true;
+}
+
 export async function destroySession() {
   (await cookies()).delete(COOKIE);
 }

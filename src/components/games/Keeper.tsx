@@ -12,6 +12,7 @@ import { blend, loadPlayer, POSES, runPose, type PlayerRig, type Pose } from "@/
 import { useGameSession } from "./useGameSession";
 import ResultModal from "./ResultModal";
 import { GAMES } from "@/lib/games";
+import { toApp } from "@/lib/embed";
 import { sfx } from "@/lib/sound";
 
 const RULES = GAMES.portero;
@@ -274,6 +275,7 @@ export default function Keeper() {
 
   async function onEvent(e: "save" | "goal" | "miss") {
     const g = st.current;
+    toApp({ type: "event", game: "portero", event: e });
     if (e === "save") {
       g.saves++;
       fx.punch.current = 1;

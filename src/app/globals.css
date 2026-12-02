@@ -32,6 +32,11 @@
   --nav-h: 68px;
 }
 
+/* dentro de la app móvil no hay menú: el espacio de arriba queda para el botón de cerrar de la app */
+html[data-embed="1"] {
+  --nav-h: 56px;
+}
+
 html {
   background: var(--color-night);
   color: var(--color-chalk);

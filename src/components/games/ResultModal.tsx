@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import type { FinishResult } from "./useGameSession";
 import { STICKERS } from "@/data/album";
 import Sticker from "../Sticker";
+import { inApp, toApp } from "@/lib/embed";
 
 export default function ResultModal({
   open,
@@ -60,9 +61,15 @@ export default function ResultModal({
             ) : result?.reason === "login" ? (
               <div className="mt-6 rounded-2xl bg-night p-5 text-sm text-chalk-2">
                 ¡Lograste la meta! Pero los cupones solo se entregan a cuentas registradas.{" "}
-                <Link href="/cuenta/registro?volver=/juegos" className="link font-semibold text-gold">
-                  Crea tu cuenta
-                </Link>{" "}
+                {inApp() ? (
+                  <button className="link font-semibold text-gold" onClick={() => toApp({ type: "login" })}>
+                    Inicia sesión en la app
+                  </button>
+                ) : (
+                  <Link href="/cuenta/registro?volver=/juegos" className="link font-semibold text-gold">
+                    Crea tu cuenta
+                  </Link>
+                )}{" "}
                 y vuelve a hacer la racha.
               </div>
             ) : result?.reason === "cooldown" ? (
@@ -84,9 +91,15 @@ export default function ResultModal({
               <button className="btn btn-primary flex-1" onClick={onRetry} autoFocus>
                 Jugar otra vez
               </button>
-              <Link href="/juegos" className="btn btn-ghost">
-                Salir
-              </Link>
+              {inApp() ? (
+                <button className="btn btn-ghost" onClick={() => toApp({ type: "close" })}>
+                  Salir
+                </button>
+              ) : (
+                <Link href="/juegos" className="btn btn-ghost">
+                  Salir
+                </Link>
+              )}
             </div>
           </motion.div>
         </motion.div>

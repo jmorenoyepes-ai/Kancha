@@ -2,6 +2,7 @@
 import { postJSON } from "@/lib/request";
 import { useCallback, useRef, useState } from "react";
 import type { GameId } from "@/lib/games";
+import { toApp } from "@/lib/embed";
 
 export type FinishResult = { coupon?: { code: string; percent: number }; sticker?: string; reason?: string; error?: string };
 
@@ -30,8 +31,10 @@ export function useGameSession(game: GameId) {
     setSending(false);
     const res: FinishResult = r.ok ? (r.data as FinishResult) : { error: r.data.error };
     setResult(res);
+    // dentro de la app: avisa el resultado para vibrar y actualizar los cupones de la cuenta
+    toApp({ type: "finish", game, score, coupon: res.coupon ?? null });
     return res;
-  }, []);
+  }, [game]);
 
   return { start, finish, result, sending, setResult };
 }
