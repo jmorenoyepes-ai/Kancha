@@ -80,7 +80,7 @@ const PART_INFO: Record<string, { label: string; detail: string; offset: [number
   laces: { label: "Cordones", detail: "Planos, encerados, no se aflojan", offset: [0, 0.58, 0] },
   lining: { label: "Forro interior", detail: "Espuma que se ajusta al tobillo", offset: [0, 1.2, 0] },
   upper: { label: "Capellada", detail: "Tejido de una pieza que se ajusta como una media", offset: [0, 0, 0] },
-  heel: { label: "Talonera", detail: "Refuerzo que sujeta el talón", offset: [-0.55, 0.1, 0] },
+  heel: { label: "Talonera", detail: "Refuerzo que sujeta el talón", offset: [-0.32, 0.12, 0] },
   sole: { label: "Suela con tacos", detail: "13 tacos cónicos para girar sin trabarse", offset: [0, -0.7, 0] },
 };
 

@@ -125,8 +125,8 @@ export default function BootExplode({ productSlug = "origen-elite-fg-verde", pri
   }, []);
 
   const copy = [
-    { k: "Origen Élite FG", t: "Un guayo para césped natural", b: "Capellada tejida de una sola pieza y placa de carbono en el arco. Pesa 198 gramos en talla 41." },
-    { k: "Por dentro", t: "Siete piezas, cero costuras de más", b: "Cada capa hace un trabajo: los tacos agarran, la placa empuja, la plantilla copia tu pisada." },
+    { k: "Origen Élite FG", t: "Un guayo para césped natural", b: "Capellada tejida de una sola pieza, costuras reforzadas y 13 tacos cónicos. Pesa 198 gramos en talla 41." },
+    { k: "Por dentro", t: "Seis piezas, cero costuras de más", b: "Cada pieza hace un trabajo: la suela agarra, la talonera sujeta el talón y el forro abraza el tobillo." },
     { k: "En tres colores", t: "Verde cancha, negro neón y crema", b: "Tallas de la 36 a la 44. Si no te queda, la cambias en 30 días." },
   ][step];
 
