@@ -2,6 +2,7 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import Burst, { type BurstApi } from "./Burst";
 import FitCamera from "./FitCamera";
 import Goal, { GOAL_H, GOAL_W, type NetImpact } from "./Goal";
 import Stadium from "./Stadium";
@@ -18,7 +19,7 @@ const LIVES = 3;
 
 type Shot = { from: THREE.Vector3; to: THREE.Vector3; T: number; t: number; curve: number; dip: number; resolved: boolean; saved: boolean };
 type State = { running: boolean; saves: number; conceded: number; shot: Shot | null; wait: number; hands: THREE.Vector3; n: number; next: THREE.Vector3 };
-type Fx = { cheer: React.MutableRefObject<number>; impact: React.MutableRefObject<NetImpact | null>; punch: React.MutableRefObject<number> };
+type Fx = { cheer: React.MutableRefObject<number>; impact: React.MutableRefObject<NetImpact | null>; punch: React.MutableRefObject<number>; burst: React.MutableRefObject<BurstApi | null> };
 
 // de dónde sale el próximo remate (se decide antes para que el delantero alcance a perfilarse)
 const randomFrom = () => new THREE.Vector3((Math.random() - 0.5) * 14, 0.11, -16 - Math.random() * 4);
@@ -193,7 +194,7 @@ function Ball({ st, fx }: { st: React.MutableRefObject<State>; fx: Fx }) {
 
 const KEEPER_LOOK: [number, number, number] = [0, 1.1, -10];
 
-function Logic({ st, onEvent }: { st: React.MutableRefObject<State>; onEvent: (e: "save" | "goal" | "miss") => void }) {
+function Logic({ st, fx, onEvent }: { st: React.MutableRefObject<State>; fx: Fx; onEvent: (e: "save" | "goal" | "miss") => void }) {
   const { camera, pointer, raycaster } = useThree();
   const plane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.6), []);
   const hit = useMemo(() => new THREE.Vector3(), []);
@@ -222,6 +223,7 @@ function Logic({ st, onEvent }: { st: React.MutableRefObject<State>; onEvent: (e
         to.y += dip; // la caída final compensa el bote engañoso
         g.shot = { from, to, T, t: 0, curve, dip, resolved: false, saved: false };
         g.n++;
+        fx.burst.current?.fire(from.x, 0.05, from.z, { colors: ["#3f8a43", "#5fae4f", "#2d6b33", "#b9a27a"], count: 26, speed: 1.2, up: 1.8, gravity: 7, life: 0.7, size: 0.08 });
         sfx.kick();
       }
       return;
@@ -237,6 +239,7 @@ function Logic({ st, onEvent }: { st: React.MutableRefObject<State>; onEvent: (e
       if (!inside) onEvent("miss");
       else if (dist < 0.55) {
         s.saved = true;
+        fx.burst.current?.fire(bx, by, 0.6, { colors: ["#f4f1ea", "#e3b04b", "#d7ff3a"], count: 36, speed: 2.2, up: 1.3, gravity: 3, life: 0.55, size: 0.045 });
         onEvent("save");
       } else onEvent("goal");
     }
@@ -251,7 +254,7 @@ function Logic({ st, onEvent }: { st: React.MutableRefObject<State>; onEvent: (e
 export default function Keeper() {
   const session = useGameSession("portero");
   const st = useRef<State>({ running: false, saves: 0, conceded: 0, shot: null, wait: 1, hands: new THREE.Vector3(0, 1.2, 0.6), n: 0, next: randomFrom() });
-  const fx: Fx = { cheer: useRef(0), impact: useRef<NetImpact | null>(null), punch: useRef(0) };
+  const fx: Fx = { cheer: useRef(0), impact: useRef<NetImpact | null>(null), punch: useRef(0), burst: useRef<BurstApi | null>(null) };
   const [ui, setUi] = useState({ saves: 0, conceded: 0, flash: "" as "" | "save" | "goal" | "miss", started: false, n: 0 });
   const [modal, setModal] = useState(false);
 
@@ -317,7 +320,8 @@ export default function Keeper() {
         <Striker st={st} />
         <Gloves st={st} fx={fx} />
         <Ball st={st} fx={fx} />
-        <Logic st={st} onEvent={onEvent} />
+        <Logic st={st} fx={fx} onEvent={onEvent} />
+        <Burst api={fx.burst} />
       </Canvas>
 
       <div className="pointer-events-none absolute inset-x-0 top-[calc(var(--nav-h)+12px)]">

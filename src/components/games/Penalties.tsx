@@ -2,6 +2,7 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import Burst, { type BurstApi } from "./Burst";
 import FitCamera from "./FitCamera";
 import Goal, { GOAL_H, GOAL_W, type NetImpact } from "./Goal";
 import Stadium from "./Stadium";
@@ -15,6 +16,7 @@ import { sfx } from "@/lib/sound";
 const RULES = GAMES.penaltis;
 const SPOT = new THREE.Vector3(0, 0.11, 11);
 const KEEPER_Z = 0.35;
+const PHASES = [["aim", "Apunta"], ["charge", "Carga"], ["flight", "Remate"], ["result", "Resultado"]] as const;
 
 type Phase = "aim" | "charge" | "flight" | "result";
 type Outcome = "gol" | "atajada" | "afuera" | "palo" | "nubes";
@@ -35,7 +37,7 @@ type GameState = {
 const zoneOf = (x: number, y: number) => (x < -1.2 ? 0 : x > 1.2 ? 2 : 1) + (y > 1.2 ? 3 : 0);
 const zoneCenter = (z: number): [number, number] => [[-2.6, 0, 2.6][z % 3], z >= 3 ? 1.8 : 0.6];
 
-type Fx = { cheer: React.MutableRefObject<number>; shake: React.MutableRefObject<number>; impact: React.MutableRefObject<NetImpact | null> };
+type Fx = { cheer: React.MutableRefObject<number>; shake: React.MutableRefObject<number>; impact: React.MutableRefObject<NetImpact | null>; burst: React.MutableRefObject<BurstApi | null> };
 
 const KEEPER_KIT = { shirt: "#e8622c", sleeves: "#111614", shorts: "#111614", socks: "#e8622c", boots: "#111614", accent: "#d7ff3a" };
 const KEEPER_GLOVES = { palm: "#e9e4d8", back: "#d7ff3a", accent: "#111614" };
@@ -181,7 +183,7 @@ function AimMarker({ gs }: { gs: React.MutableRefObject<GameState> }) {
   );
 }
 
-function Logic({ gs, onOutcome }: { gs: React.MutableRefObject<GameState>; onOutcome: (o: Outcome) => void }) {
+function Logic({ gs, fx, onOutcome }: { gs: React.MutableRefObject<GameState>; fx: Fx; onOutcome: (o: Outcome) => void }) {
   const { camera, pointer, raycaster } = useThree();
   const plane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), []);
   const hit = useMemo(() => new THREE.Vector3(), []);
@@ -231,7 +233,11 @@ function Logic({ gs, onOutcome }: { gs: React.MutableRefObject<GameState>; onOut
         else if (dist < reach) o = "atajada";
         else o = "gol";
         g.outcome = o;
-        if (o === "atajada") s.to.set(bx + (bx - k.x) * 2, by * 0.3, 3);
+        if (o === "atajada") {
+          // chispas donde el guante toca el balón
+          fx.burst.current?.fire(bx, by, KEEPER_Z, { colors: ["#f4f1ea", "#e3b04b", "#d7ff3a"], count: 34, speed: 2.4, up: 1.4, gravity: 3, life: 0.6, size: 0.07 });
+          s.to.set(bx + (bx - k.x) * 2, by * 0.3, 3);
+        }
         if (o === "palo") s.to.set(bx * 1.1, by, 4);
       }
       if (t >= 1) {
@@ -262,7 +268,7 @@ export default function Penalties() {
   // en pantallas táctiles el texto de ayuda habla del dedo, no del ratón
   const [touch, setTouch] = useState(false);
   useEffect(() => setTouch(window.matchMedia("(pointer: coarse)").matches), []);
-  const fx: Fx = { cheer: useRef(0), shake: useRef(0), impact: useRef<NetImpact | null>(null) };
+  const fx: Fx = { cheer: useRef(0), shake: useRef(0), impact: useRef<NetImpact | null>(null), burst: useRef<BurstApi | null>(null) };
   const powerBar = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -321,6 +327,8 @@ export default function Penalties() {
     g.history[zone] += 1.5;
     g.keeper = { ...g.keeper, tx, ty, speed: 6.4 + streak * 0.7, delay: Math.max(0.06, 0.22 - streak * 0.03), dive: 0 };
     g.phase = "flight";
+    // pasto y tierra que salta del punto penal
+    fx.burst.current?.fire(SPOT.x, 0.05, SPOT.z, { colors: ["#3f8a43", "#5fae4f", "#2d6b33", "#b9a27a"], count: 34, speed: 1.4, up: 1.9, gravity: 7, life: 0.8, size: 0.085 });
     sfx.kick();
     setUi((u) => ({ ...u, phase: "flight" }));
   }
@@ -396,7 +404,8 @@ export default function Penalties() {
         <Ball gs={gs} fx={fx} />
         <CameraShake shake={fx.shake} />
         <AimMarker gs={gs} />
-        <Logic gs={gs} onOutcome={onOutcome} />
+        <Logic gs={gs} fx={fx} onOutcome={onOutcome} />
+        <Burst api={fx.burst} />
       </Canvas>
 
       {/* HUD */}
@@ -412,6 +421,17 @@ export default function Penalties() {
             <p className="mt-2 text-sm text-chalk-2">
               Mejor racha: {ui.best} · Tiros: {ui.shots}
             </p>
+            <ol className="mt-3 flex gap-1 text-[11px] font-semibold uppercase tracking-wider" aria-label="Fase del tiro">
+              {PHASES.map(([id, label]) => (
+                <li
+                  key={id}
+                  aria-current={ui.phase === id ? "step" : undefined}
+                  className={`rounded-full px-2.5 py-1 transition-[background-color,color] duration-200 ${ui.phase === id ? "bg-chalk text-night" : "bg-night/60 text-chalk/50"}`}
+                >
+                  {label}
+                </li>
+              ))}
+            </ol>
           </div>
           <button className="btn btn-ghost pointer-events-auto bg-night/60 backdrop-blur" onPointerDown={(e) => e.stopPropagation()} onClick={quit}>
             Terminar
@@ -428,7 +448,7 @@ export default function Penalties() {
           <p key={ui.message + ui.shots} className="display animate-[heroIn_400ms_var(--ease-out-quint)_both] text-7xl md:text-9xl">
             {ui.message}
           </p>
-        ) : (
+        ) : ui.phase === "flight" ? null : (
           <p className="mx-auto max-w-sm rounded-full bg-night/70 px-5 py-2 text-sm text-chalk-2 backdrop-blur">
             {ui.phase === "charge" ? "Suelta para patear (arriba del todo se va por encima)" : (touch ? "Apunta con el dedo · Mantén presionado para cargar" : "Apunta con el ratón · Mantén presionado para cargar")}
           </p>
