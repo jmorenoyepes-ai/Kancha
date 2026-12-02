@@ -3,6 +3,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
+const SHOW_DEMO = process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_DEMO === "1";
+
 export default function AuthForm({ mode }: { mode: "login" | "register" }) {
   const router = useRouter();
   const sp = useSearchParams();
@@ -99,7 +101,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
             </>
           )}
         </p>
-        {mode === "login" && (
+        {mode === "login" && SHOW_DEMO && (
           <p className="mt-8 rounded-xl border border-line p-4 text-xs text-mute">
             Cuentas de prueba: <span className="text-chalk-2">hincha@kancha.test</span> y <span className="text-chalk-2">admin@kancha.test</span>, contraseña <span className="text-chalk-2">kancha123</span>.
           </p>

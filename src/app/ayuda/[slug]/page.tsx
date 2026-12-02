@@ -31,7 +31,7 @@ const PAGES: Record<string, Page> = {
           <li>Pedidos de club: 10 días hábiles después de aprobar el diseño.</li>
         </ul>
         <h2>Seguimiento</h2>
-        <p>Cuando tu pedido sale de bodega te llega un correo con la guía. También puedes ver el estado en tu cuenta o en la página de estado del pedido.</p>
+        <p>Cuando tu pedido sale de bodega, su estado cambia a “En camino”. Puedes verlo en tu cuenta o en la página de estado del pedido.</p>
         <h2>Contra entrega</h2>
         <p>Disponible para pedidos hasta $1.000.000. Pagas en efectivo o con datáfono al mensajero.</p>
       </>
@@ -159,6 +159,8 @@ export default async function HelpPage({ params }: { params: Promise<{ slug: str
             ["devoluciones", "Cambios y devoluciones"],
             ["tallas", "Guía de tallas"],
             ["contacto", "Contacto"],
+            ["terminos", "Términos"],
+            ["privacidad", "Privacidad"],
           ].map(([s, l]) => (
             <li key={s}>
               <Link href={`/ayuda/${s}`} aria-current={s === slug ? "page" : undefined} className="chip lg:w-full aria-[current=page]:border-chalk aria-[current=page]:text-chalk">

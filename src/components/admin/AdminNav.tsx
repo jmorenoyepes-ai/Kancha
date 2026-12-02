@@ -9,6 +9,7 @@ const LINKS = [
   ["/admin/productos", "Productos"],
   ["/admin/cupones", "Cupones"],
   ["/admin/clubes", "Clubes"],
+  ["/admin/drops", "Drops"],
   ["/admin/mensajes", "Mensajes"],
 ];
 

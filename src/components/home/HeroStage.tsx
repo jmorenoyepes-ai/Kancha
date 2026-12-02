@@ -164,7 +164,7 @@ export default function HeroStage() {
         <Canvas
           className="!absolute inset-0"
           dpr={[1, 1.75]}
-          shadows
+          shadows="percentage"
           frameloop={inView ? "always" : "never"}
           camera={{ position: [0, 0.7, 7.2], fov: 34 }}
           gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1 }}

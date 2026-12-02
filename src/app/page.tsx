@@ -19,9 +19,10 @@ export const dynamic = "force-dynamic";
 const CATS = CATEGORY_TILES;
 
 export default async function Home() {
-  const [featured, drop] = await Promise.all([
+  const [featured, drop, total] = await Promise.all([
     cards({ where: { active: true, featured: true }, orderBy: { createdAt: "asc" }, take: 8 }),
     prisma.drop.findFirst({ where: { launchAt: { gt: new Date() } }, orderBy: { launchAt: "asc" }, include: { _count: { select: { waitlist: true } } } }),
+    prisma.product.count({ where: { active: true } }),
   ]);
 
   return (
@@ -35,7 +36,7 @@ export default async function Home() {
             Todo lo que llevas al partido
           </h2>
           <Link href="/tienda" className="link font-semibold text-chalk-2 hover:text-chalk">
-            Ver los 38 productos
+            Ver los {total} productos
           </Link>
         </div>
         <div className="mt-12 grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -180,7 +181,7 @@ export default async function Home() {
               Llena el álbum, gana descuentos
             </h2>
             <p className="mt-5 max-w-md text-lg text-chalk-2">
-              Cada compra trae 3 cromos y cada buen partido en los juegos te da uno más. Completa una página de 6 y desbloqueas
+              Cada compra hecha con tu cuenta trae 3 cromos y cada buen partido en los juegos te da uno más. Completa una página de 6 y desbloqueas
               hasta un 15% de descuento.
             </p>
             <Link href="/album" className="btn btn-ghost mt-8">

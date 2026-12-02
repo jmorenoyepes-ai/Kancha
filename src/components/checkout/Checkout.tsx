@@ -15,9 +15,9 @@ type Method = "card" | "pse" | "nequi" | "cod";
 type User = { email: string; name: string; phone: string; city: string } | null;
 
 const METHODS: { id: Method; label: string; note: string }[] = [
-  { id: "card", label: "Tarjeta", note: "Crédito o débito" },
-  { id: "pse", label: "PSE", note: "Débito desde tu banco" },
-  { id: "nequi", label: "Nequi", note: "Aprueba en la app" },
+  { id: "card", label: "Tarjeta", note: "Crédito o débito (simulada)" },
+  { id: "pse", label: "PSE", note: "Débito bancario (simulado)" },
+  { id: "nequi", label: "Nequi", note: "Aprobación en app (simulada)" },
   { id: "cod", label: "Contra entrega", note: "Pagas al recibir" },
 ];
 

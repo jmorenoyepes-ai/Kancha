@@ -227,7 +227,7 @@ export default function Nav({ session }: { session: { name: string; role: string
                 </motion.div>
               ))}
               <div className="mt-6 flex flex-wrap gap-2">
-                {SHOP.slice(0, 6).map((s) => (
+                {SHOP.map((s) => (
                   <Link key={s.href} href={s.href} className="chip">
                     {s.label}
                   </Link>

@@ -4,6 +4,7 @@ import type { Prisma } from "@prisma/client";
 import ProductCard from "@/components/ProductCard";
 import ShopFilters from "@/components/shop/ShopFilters";
 import { cards } from "@/lib/products";
+import { prisma } from "@/lib/prisma";
 import { CATEGORIES, SPORTS } from "@/data/catalog";
 
 export const dynamic = "force-dynamic";
@@ -50,7 +51,21 @@ export default async function Tienda({ searchParams }: { searchParams: Promise<S
           ? [{ isNew: "desc" }, { createdAt: "desc" }]
           : [{ featured: "desc" }, { createdAt: "asc" }];
 
-  const list = await cards({ where, orderBy });
+  const [list, sizeRows] = await Promise.all([
+    cards({ where, orderBy }),
+    prisma.variant.findMany({ where: { stock: { gt: 0 }, product: { active: true } }, distinct: ["size"], select: { size: true } }),
+  ]);
+  // tallas reales con stock, en orden lógico: ropa, números, únicas
+  const ORDER = ["XS", "S", "M", "L", "XL", "XXL", "S/M", "L/XL"];
+  const sizes = sizeRows
+    .map((r) => r.size)
+    .sort((a, b) => {
+      const ia = ORDER.indexOf(a), ib = ORDER.indexOf(b);
+      if (ia >= 0 || ib >= 0) return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+      const na = parseFloat(a), nb = parseFloat(b);
+      if (!isNaN(na) && !isNaN(nb)) return na - nb;
+      return isNaN(na) ? 1 : -1;
+    });
   const title = CATEGORIES.find((c) => c.id === categoria)?.label ?? SPORTS.find((s) => s.id === deporte)?.label ?? (q ? `“${q}”` : "Toda la tienda");
 
   return (
@@ -66,7 +81,7 @@ export default async function Tienda({ searchParams }: { searchParams: Promise<S
       </header>
       <div className="mt-8 grid gap-10 lg:grid-cols-[260px_1fr]">
         <Suspense fallback={<div />}>
-          <ShopFilters />
+          <ShopFilters sizes={sizes} />
         </Suspense>
         <div>
           {list.length === 0 ? (

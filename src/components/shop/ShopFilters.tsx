@@ -6,7 +6,6 @@ import { CATEGORIES, LINES, SPORTS } from "@/data/catalog";
 import { IconClose } from "../icons";
 import { lenis } from "../Providers";
 
-const SIZES = ["S", "M", "L", "XL", "38", "39", "40", "41", "42", "8", "9", "10", "5"];
 const PRICES = [
   { label: "Hasta $100.000", min: 0, max: 100000 },
   { label: "$100.000 a $250.000", min: 100000, max: 250000 },
@@ -20,7 +19,7 @@ const ORDERS = [
   { id: "precio-desc", label: "Mayor precio" },
 ];
 
-export default function ShopFilters() {
+export default function ShopFilters({ sizes }: { sizes: string[] }) {
   const router = useRouter();
   const pathname = usePathname();
   const sp = useSearchParams();
@@ -91,7 +90,7 @@ export default function ShopFilters() {
         ))}
       </Group>
       <Group title="Talla disponible">
-        {SIZES.map((s) => (
+        {sizes.map((s) => (
           <Chip key={s} on={sp.get("talla") === s} onClick={() => set({ talla: s })}>
             {s}
           </Chip>

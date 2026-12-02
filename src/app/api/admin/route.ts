@@ -2,6 +2,10 @@ import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getAdmin } from "@/lib/auth";
+import { CATEGORIES, LINES, SPORTS } from "@/data/catalog";
+
+const MODELS = ["jersey", "boot", "sneaker", "ball", "glove", "sock", "shinguard", "shorts", "bottle", "bag"] as const;
+const ids = <T extends { id: string }>(xs: readonly T[]) => xs.map((x) => x.id) as [string, ...string[]];
 import { fail, ok, parse } from "@/lib/api";
 
 const schema = z.discriminatedUnion("action", [
@@ -19,11 +23,11 @@ const schema = z.discriminatedUnion("action", [
     name: z.string().trim().min(3),
     subtitle: z.string().trim().min(2),
     description: z.string().trim().min(10),
-    category: z.string(),
-    sport: z.string(),
-    line: z.string(),
+    category: z.enum(ids(CATEGORIES)),
+    sport: z.enum(ids(SPORTS)),
+    line: z.enum(ids(LINES)),
     price: z.number().int().min(1000),
-    model: z.string(),
+    model: z.enum(MODELS),
     config: z.record(z.string(), z.unknown()),
     colorName: z.string().min(2),
     colorHex: z.string().regex(/^#[0-9a-fA-F]{6}$/),
@@ -38,9 +42,23 @@ const schema = z.discriminatedUnion("action", [
     amount: z.number().int().min(1000).optional(),
     minTotal: z.number().int().min(0),
     maxUses: z.number().int().min(1).nullable(),
+    expiresInDays: z.number().int().min(1).max(365).nullable().optional(),
   }),
   z.object({ action: z.literal("coupon.toggle"), id: z.string(), active: z.boolean() }),
   z.object({ action: z.literal("team.status"), id: z.string(), status: z.string() }),
+  z.object({ action: z.literal("message.handled"), id: z.string(), handled: z.boolean() }),
+  z.object({
+    action: z.literal("drop.save"),
+    id: z.string().optional(),
+    name: z.string().trim().min(3),
+    tagline: z.string().trim().min(3),
+    description: z.string().trim().min(10),
+    price: z.number().int().min(1000),
+    units: z.number().int().min(1),
+    launchAt: z.string().datetime({ local: true, offset: true }),
+    productSlug: z.string().optional(),
+  }),
+  z.object({ action: z.literal("drop.delete"), id: z.string() }),
 ]);
 
 function slugify(s: string) {
@@ -107,7 +125,16 @@ export async function POST(req: Request) {
     case "coupon.create": {
       if (!d.percent && !d.amount) return fail("Define un porcentaje o un monto.", 422);
       if (await prisma.coupon.findUnique({ where: { code: d.code } })) return fail("Ese código ya existe.", 409, { code: "Ya existe." });
-      await prisma.coupon.create({ data: { code: d.code, percent: d.percent ?? null, amount: d.amount ?? null, minTotal: d.minTotal, maxUses: d.maxUses } });
+      await prisma.coupon.create({
+        data: {
+          code: d.code,
+          percent: d.percent ?? null,
+          amount: d.amount ?? null,
+          minTotal: d.minTotal,
+          maxUses: d.maxUses,
+          expiresAt: d.expiresInDays ? new Date(Date.now() + d.expiresInDays * 86400000) : null,
+        },
+      });
       return ok();
     }
     case "coupon.toggle":
@@ -115,6 +142,25 @@ export async function POST(req: Request) {
       return ok();
     case "team.status":
       await prisma.teamOrder.update({ where: { id: d.id }, data: { status: d.status } });
+      return ok();
+    case "message.handled":
+      await prisma.contactMessage.update({ where: { id: d.id }, data: { handled: d.handled } });
+      return ok();
+    case "drop.save": {
+      const data = { name: d.name, tagline: d.tagline, description: d.description, price: d.price, units: d.units, launchAt: new Date(d.launchAt) };
+      if (d.id) await prisma.drop.update({ where: { id: d.id }, data });
+      else {
+        // un drop nuevo toma el modelo 3D de un producto existente
+        const src = d.productSlug ? await prisma.product.findUnique({ where: { slug: d.productSlug } }) : null;
+        if (!src) return fail("Elige el producto en el que se basa el drop.", 422, { productSlug: "Elige un producto." });
+        let slug = slugify(d.name);
+        if (await prisma.drop.findUnique({ where: { slug } })) slug += "-" + Date.now().toString(36).slice(-4);
+        await prisma.drop.create({ data: { ...data, slug, model: src.model, config: src.config as Prisma.InputJsonValue } });
+      }
+      return ok({ ok: true });
+    }
+    case "drop.delete":
+      await prisma.drop.delete({ where: { id: d.id } });
       return ok();
   }
 }

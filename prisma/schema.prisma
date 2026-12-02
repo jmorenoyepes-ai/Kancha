@@ -240,5 +240,6 @@ model ContactMessage {
   email     String
   topic     String
   message   String
+  handled   Boolean  @default(false)
   createdAt DateTime @default(now())
 }

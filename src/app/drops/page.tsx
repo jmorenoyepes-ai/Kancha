@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { formatCOP, formatDateTime } from "@/lib/format";
 import ProductImage from "@/components/ProductImage";
@@ -38,7 +39,13 @@ export default async function Drops() {
                 <p className="mt-6 text-chalk-2">
                   <strong className="text-chalk">{formatCOP(d.price)}</strong> · {d._count.waitlist} personas en la lista
                 </p>
-                <WaitlistForm dropId={d.id} />
+                {d.launchAt <= new Date() ? (
+                  <Link href={`/tienda?q=${encodeURIComponent(d.name.split(" ")[0])}`} className="btn btn-gold mt-6">
+                    Comprar ahora
+                  </Link>
+                ) : (
+                  <WaitlistForm dropId={d.id} />
+                )}
               </div>
             </div>
           </section>

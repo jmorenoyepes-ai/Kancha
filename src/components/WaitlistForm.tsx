@@ -14,7 +14,7 @@ export default function WaitlistForm({ dropId }: { dropId: string }) {
   if (state.ok)
     return (
       <p className="mt-6 rounded-2xl border border-gold/50 bg-gold/10 p-4 text-chalk" role="status">
-        Estás en la lista, puesto #{state.ok}. Te escribimos a {email} una hora antes del lanzamiento.
+        Estás en la lista, puesto #{state.ok}. Guardamos {email}: quienes están en la lista compran una hora antes que el resto.
       </p>
     );
   return (

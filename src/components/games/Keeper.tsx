@@ -161,7 +161,7 @@ export default function Keeper() {
 
   return (
     <div className="relative h-svh cursor-none select-none overflow-hidden bg-night" style={{ touchAction: "none" }}>
-      <Canvas shadows dpr={[1, 1.75]} camera={{ position: [0, 1.35, 4.2], fov: 62 }} gl={{ toneMapping: THREE.ACESFilmicToneMapping }} onCreated={({ camera }) => camera.lookAt(0, 1.1, -10)}>
+      <Canvas shadows="percentage" dpr={[1, 1.75]} camera={{ position: [0, 1.35, 4.2], fov: 62 }} gl={{ toneMapping: THREE.ACESFilmicToneMapping }} onCreated={({ camera }) => camera.lookAt(0, 1.1, -10)}>
         <color attach="background" args={["#07100b"]} />
         <fog attach="fog" args={["#07100b", 14, 34]} />
         <StudioEnv intensity={0.35} />

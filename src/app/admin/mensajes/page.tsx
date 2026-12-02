@@ -1,9 +1,10 @@
 import { prisma } from "@/lib/prisma";
 import { formatDateTime } from "@/lib/format";
+import HandledToggle from "@/components/admin/HandledToggle";
 
 export default async function Messages() {
   const [messages, subs, waitlist] = await Promise.all([
-    prisma.contactMessage.findMany({ orderBy: { createdAt: "desc" }, take: 100 }),
+    prisma.contactMessage.findMany({ orderBy: [{ handled: "asc" }, { createdAt: "desc" }], take: 100 }),
     prisma.newsletterSub.count(),
     prisma.waitlistEntry.groupBy({ by: ["dropId"], _count: true }),
   ]);
@@ -26,13 +27,14 @@ export default async function Messages() {
       <ul className="mt-8 space-y-3">
         {messages.length === 0 && <li className="text-chalk-2">No hay mensajes.</li>}
         {messages.map((m) => (
-          <li key={m.id} className="rounded-[20px] border border-line p-5">
+          <li key={m.id} className={`rounded-[20px] border p-5 ${m.handled ? "border-line opacity-60" : "border-gold/40"}`}>
             <div className="flex flex-wrap justify-between gap-2 text-sm">
               <span className="font-semibold">
                 {m.name} · <a href={`mailto:${m.email}`} className="link text-gold">{m.email}</a>
               </span>
-              <span className="text-mute">
+              <span className="flex items-center gap-3 text-mute">
                 {m.topic} · {formatDateTime(m.createdAt)}
+                <HandledToggle id={m.id} handled={m.handled} />
               </span>
             </div>
             <p className="mt-2 whitespace-pre-line text-chalk-2">{m.message}</p>

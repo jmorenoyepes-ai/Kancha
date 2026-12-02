@@ -9,6 +9,7 @@ export async function POST(req: Request) {
   if ("res" in p) return p.res;
   const drop = await prisma.drop.findUnique({ where: { id: p.data.dropId } });
   if (!drop) return fail("Ese lanzamiento no existe.", 404);
+  if (drop.launchAt <= new Date()) return fail("Este drop ya salió a la venta: la lista de espera está cerrada.", 409);
   await prisma.waitlistEntry.upsert({
     where: { dropId_email: p.data },
     update: {},
