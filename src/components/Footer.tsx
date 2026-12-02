@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { postJSON } from "@/lib/request";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -48,8 +49,8 @@ export default function Footer() {
   async function subscribe(e: React.FormEvent) {
     e.preventDefault();
     setSending(true);
-    const r = await fetch("/api/newsletter", { method: "POST", body: JSON.stringify({ email }), headers: { "content-type": "application/json" } });
-    const d = await r.json();
+    const r = await postJSON("/api/newsletter", { email });
+    const d = r.data;
     setSending(false);
     if (r.ok) {
       toast.success("Listo. Te avisamos antes de cada drop.");

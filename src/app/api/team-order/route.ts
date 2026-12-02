@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { randomCode } from "@/lib/coupons";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { emailSchema, ok, parse } from "@/lib/api";
@@ -30,7 +31,8 @@ export async function POST(req: Request) {
   const d = p.data;
   const s = await getSession();
   const { unit, total } = teamPrice(d.players.length, d.withShorts, d.withSocks);
-  const number = `CLB-${Date.now().toString(36).toUpperCase().slice(-6)}`;
+  // fecha + 5 caracteres al azar: dos pedidos en el mismo instante no chocan
+  const number = `CLB-${Date.now().toString(36).toUpperCase().slice(-5)}${randomCode("").slice(1, 4)}`;
   await prisma.teamOrder.create({
     data: {
       number,

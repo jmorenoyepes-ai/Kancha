@@ -311,12 +311,22 @@ select.input {
   }
 }
 
-/* coreografía con GSAP (ver MotionDirector): ocultos hasta que entran */
-html.motion [data-hero],
-html.motion [data-split],
-html.motion [data-reveal],
-html.motion [data-stagger] {
-  visibility: hidden;
+/* coreografía con GSAP (ver MotionDirector): ocultos hasta que entran.
+   Respaldo sin JavaScript: si el director no arranca en 4 s, la animación "failsafe" los muestra.
+   Con "reducir movimiento" nunca se ocultan. */
+@media (prefers-reduced-motion: no-preference) {
+  :is([data-hero], [data-split], [data-reveal], [data-stagger]) {
+    visibility: hidden;
+    animation: motion-failsafe 0s linear 4s forwards;
+  }
+  html.motion-on :is([data-hero], [data-split], [data-reveal], [data-stagger]) {
+    animation: none;
+  }
+}
+@keyframes motion-failsafe {
+  to {
+    visibility: visible;
+  }
 }
 /* la máscara de cada línea recorta con overflow: se le da aire arriba (tildes) y abajo (descendentes)
    sin mover el texto, porque la tipografía display tiene interlineado muy apretado */

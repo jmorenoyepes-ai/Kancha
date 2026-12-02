@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { postJSON } from "@/lib/request";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Stars } from "./ProductBuy";
@@ -20,8 +21,8 @@ export default function Reviews({ productId, reviews, canReview, logged }: { pro
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setSending(true);
-    const r = await fetch("/api/reviews", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ productId, rating, title, body }) });
-    const d = await r.json();
+    const r = await postJSON("/api/reviews", { productId, rating, title, body });
+    const d = r.data;
     setSending(false);
     if (!r.ok) {
       setErrors(d.fields ?? {});

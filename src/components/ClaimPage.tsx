@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { postJSON } from "@/lib/request";
 import { toast } from "sonner";
 import { sfx } from "@/lib/sound";
 
@@ -25,8 +26,8 @@ export default function ClaimPage({ page, ready, existing }: { page: string; rea
       disabled={!ready || sending}
       onClick={async () => {
         setSending(true);
-        const r = await fetch("/api/album", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ page }) });
-        const d = await r.json();
+        const r = await postJSON("/api/album", { page });
+        const d = r.data;
         setSending(false);
         if (!r.ok) return toast.error(d.error);
         sfx.roar();

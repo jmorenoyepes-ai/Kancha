@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { postJSON } from "@/lib/request";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
@@ -20,16 +21,12 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
     setSending(true);
     setBanner("");
     setErrors({});
-    const r = await fetch("/api/auth", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ action: mode, ...f }),
-    });
-    const d = await r.json();
+    const r = await postJSON("/api/auth", { action: mode, ...f });
+    const d = r.data;
     setSending(false);
     if (!r.ok) {
       setErrors(d.fields ?? {});
-      setBanner(d.error);
+      setBanner(d.error ?? "No se pudo completar. Inténtalo de nuevo.");
       return;
     }
     router.push(back.startsWith("/") ? back : d.role === "ADMIN" ? "/admin" : "/cuenta");

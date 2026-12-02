@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { postJSON } from "@/lib/request";
 
 const TOPICS = ["Un pedido", "Cambio o devolución", "Pedido de club", "Personalización", "Otro"];
 
@@ -11,8 +12,8 @@ export default function ContactForm() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setState("sending");
-    const r = await fetch("/api/contact", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(f) });
-    const d = await r.json();
+    const r = await postJSON("/api/contact", f);
+    const d = r.data;
     if (!r.ok) {
       setErrors(d.fields ?? {});
       setState("idle");

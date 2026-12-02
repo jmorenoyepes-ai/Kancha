@@ -1,4 +1,3 @@
-import Script from "next/script";
 import type { Metadata, Viewport } from "next";
 import { Big_Shoulders, Instrument_Serif, Manrope } from "next/font/google";
 import "./globals.css";
@@ -37,15 +36,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="es-CO" className={`${display.variable} ${serif.variable} ${sans.variable}`} suppressHydrationWarning>
       <body className="grain min-h-dvh">
-        {/* activa la coreografía de entrada antes de pintar (si no se pidió reducir movimiento);
-            si el director no monta en 4 s, se quita y todo queda visible */}
-        <Script
-          id="motion-flag"
-          strategy="beforeInteractive"
-          dangerouslySetInnerHTML={{
-            __html: `(function(){var h=document.documentElement;if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;h.classList.add("motion");setTimeout(function(){if(!h.classList.contains("motion-on"))h.classList.remove("motion")},4000)})()`,
-          }}
-        />
         <a href="#main" className="skip-link">
           Saltar al contenido
         </a>

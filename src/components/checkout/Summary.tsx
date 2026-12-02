@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { postJSON } from "@/lib/request";
 import { toast } from "sonner";
 import { useCart, cartSubtotal } from "@/lib/cart";
 import { formatCOP, shippingFor, FREE_SHIPPING_FROM } from "@/lib/format";
@@ -20,10 +21,10 @@ export default function Summary({ compact = false, children }: { compact?: boole
     e.preventDefault();
     setChecking(true);
     setError("");
-    const r = await fetch("/api/coupon", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code, subtotal }) });
-    const d = await r.json();
+    const r = await postJSON("/api/coupon", { code, subtotal });
+    const d = r.data;
     setChecking(false);
-    if (!r.ok) return setError(d.error);
+    if (!r.ok) return setError(d.error ?? "No se pudo aplicar el cupón.");
     setCoupon({ code: d.code, discount: d.discount, label: d.label });
     setCode("");
     toast.success(`Cupón ${d.code}: ${d.label}`);

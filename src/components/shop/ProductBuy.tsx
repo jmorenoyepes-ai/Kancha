@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { postJSON } from "@/lib/request";
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
@@ -105,9 +106,11 @@ export default function ProductBuy({
       return;
     }
     setFav((v) => !v);
-    const r = await fetch("/api/favorites", { method: "POST", body: JSON.stringify({ productId: product.id }), headers: { "content-type": "application/json" } });
-    if (!r.ok) setFav((v) => !v);
-    else toast.success((await r.json()).saved ? "Guardado en favoritos" : "Quitado de favoritos");
+    const r = await postJSON("/api/favorites", { productId: product.id });
+    if (!r.ok) {
+      setFav((v) => !v);
+      toast.error(r.data.error ?? "No se pudo guardar el favorito.");
+    } else toast.success(r.data.saved ? "Guardado en favoritos" : "Quitado de favoritos");
   }
 
   const off = product.compareAt ? Math.round((1 - product.price / product.compareAt) * 100) : 0;

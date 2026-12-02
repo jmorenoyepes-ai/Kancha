@@ -15,8 +15,8 @@ gsap.registerPlugin(ScrollTrigger, SplitText);
 //   data-stagger                            grilla: los hijos entran como una ola (pausas que se acortan)
 //   data-parallax="0.08"                    desplazamiento ligado al scroll (solo decoración)
 //
-// Con "reducir movimiento" no se anima nada: el contenido ya está visible (la clase `motion` no se pone).
-// Si este componente no llega a montar, un temporizador en <head> quita la clase y todo se muestra igual.
+// Con "reducir movimiento" no se anima nada: el CSS no oculta nada y este director no arranca.
+// Si este componente no llega a montar, una animación CSS de respaldo muestra todo a los 4 s (globals.css).
 
 const EASE = "expo.out";
 // pausas que se acortan: la ola arranca marcada y termina junta (nunca un metrónomo)
@@ -28,7 +28,8 @@ function hero() {
   const title = q("title");
   // sin titular no hay coreografía de hero: lo marcado se muestra tal cual (nunca queda oculto)
   if (!title) {
-    gsap.set("[data-hero]", { autoAlpha: 1 });
+    const marked = document.querySelectorAll("[data-hero]");
+    if (marked.length) gsap.set(marked, { autoAlpha: 1 });
     return;
   }
   const tl = gsap.timeline({ defaults: { ease: EASE }, delay: 0.1 });
@@ -106,7 +107,7 @@ export default function MotionDirector() {
   const pathname = usePathname();
   useEffect(() => {
     const html = document.documentElement;
-    if (!html.classList.contains("motion")) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     html.classList.add("motion-on");
     let ctx: gsap.Context | null = null;
     let alive = true;

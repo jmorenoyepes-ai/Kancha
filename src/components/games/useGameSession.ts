@@ -1,4 +1,5 @@
 "use client";
+import { postJSON } from "@/lib/request";
 import { useCallback, useRef, useState } from "react";
 import type { GameId } from "@/lib/games";
 
@@ -25,10 +26,9 @@ export function useGameSession(game: GameId) {
     setSending(true);
     const t = token.current;
     token.current = null;
-    const r = await fetch("/api/games", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "finish", token: t, score, alias }) });
-    const d = await r.json();
+    const r = await postJSON("/api/games", { action: "finish", token: t, score, alias });
     setSending(false);
-    const res: FinishResult = r.ok ? d : { error: d.error };
+    const res: FinishResult = r.ok ? (r.data as FinishResult) : { error: r.data.error };
     setResult(res);
     return res;
   }, []);

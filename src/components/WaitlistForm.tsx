@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { postJSON } from "@/lib/request";
 
 export default function WaitlistForm({ dropId }: { dropId: string }) {
   const [email, setEmail] = useState("");
@@ -7,8 +8,8 @@ export default function WaitlistForm({ dropId }: { dropId: string }) {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setState({ sending: true });
-    const r = await fetch("/api/waitlist", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ dropId, email }) });
-    const d = await r.json();
+    const r = await postJSON("/api/waitlist", { dropId, email });
+    const d = r.data;
     setState(r.ok ? { ok: d.position } : { error: d.fields?.email ?? d.error });
   }
   if (state.ok)
