@@ -21,7 +21,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
   return (
     <div className="wrap max-w-xl pt-[calc(var(--nav-h)+64px)]">
       <p className="eyebrow">Ayuda</p>
-      <h1 className="display mt-3 text-6xl">Estado de mi pedido</h1>
+      <h1 className="display mt-3 text-[2.6rem] sm:text-6xl">Estado de mi pedido</h1>
       <p className="mt-3 text-chalk-2">Escribe el número de tu pedido (empieza por KCH) y el correo con el que compraste.</p>
       {error && (
         <p role="alert" className="mt-6 rounded-xl border border-[#e0605a]/50 bg-[#3a1414] px-4 py-3 text-sm text-[#ffd2cf]">

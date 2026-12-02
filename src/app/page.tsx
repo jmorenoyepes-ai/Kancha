@@ -32,7 +32,7 @@ export default async function Home() {
       {/* Categorías */}
       <section className="wrap py-28" aria-labelledby="cats-title">
         <div className="flex flex-wrap items-end justify-between gap-6">
-          <h2 data-split id="cats-title" className="display max-w-2xl text-[clamp(2.6rem,5vw,4.4rem)]">
+          <h2 data-split id="cats-title" className="display max-w-2xl text-[clamp(2.2rem,5vw,4.4rem)]">
             Todo lo que llevas al partido
           </h2>
           <Link href="/tienda" className="link font-semibold text-chalk-2 hover:text-chalk">
@@ -61,7 +61,7 @@ export default async function Home() {
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
             <p className="eyebrow">Lo más pedido esta semana</p>
-            <h2 data-split id="feat-title" className="display mt-3 text-[clamp(2.6rem,5vw,4.4rem)]">
+            <h2 data-split id="feat-title" className="display mt-3 text-[clamp(2.2rem,5vw,4.4rem)]">
               Los titulares
             </h2>
           </div>
@@ -84,7 +84,7 @@ export default async function Home() {
         <div className="wrap relative grid items-center gap-12 py-24 lg:grid-cols-2">
           <div>
             <p className="eyebrow !text-chalk">Juegos KANCHA</p>
-            <h2 data-split id="games-title" className="display mt-3 text-[clamp(2.8rem,6vw,5.4rem)]">
+            <h2 data-split id="games-title" className="display mt-3 text-[clamp(2.3rem,6vw,5.4rem)]">
               Mete cinco seguidos y te ganas el 10%
             </h2>
             <p className="mt-5 max-w-md text-lg text-chalk/85">
@@ -121,7 +121,7 @@ export default async function Home() {
           </div>
           <div>
             <p className="eyebrow">Próximo drop</p>
-            <h2 data-split id="drop-title" className="display mt-3 text-[clamp(2.8rem,5.5vw,5rem)]">
+            <h2 data-split id="drop-title" className="display mt-3 text-[clamp(2.3rem,5.5vw,5rem)]">
               {drop.name}
             </h2>
             <p className="mt-4 max-w-md text-lg text-chalk-2">{drop.description}</p>
@@ -145,7 +145,7 @@ export default async function Home() {
         <div className="wrap grid gap-12 py-24 lg:grid-cols-2">
           <div>
             <p className="eyebrow">Uniformes para clubes</p>
-            <h2 data-split id="club-title" className="display mt-3 text-[clamp(2.8rem,5.5vw,5rem)]">
+            <h2 data-split id="club-title" className="display mt-3 text-[clamp(2.3rem,5.5vw,5rem)]">
               Tu equipo de la liga, vestido como profesional
             </h2>
             <p className="mt-5 max-w-md text-lg text-chalk-2">
@@ -177,7 +177,7 @@ export default async function Home() {
         <div className="grid items-center gap-12 lg:grid-cols-[1fr_1.2fr]">
           <div>
             <p className="eyebrow">Álbum KANCHA</p>
-            <h2 data-split id="album-title" className="display mt-3 text-[clamp(2.8rem,5.5vw,5rem)]">
+            <h2 data-split id="album-title" className="display mt-3 text-[clamp(2.3rem,5.5vw,5rem)]">
               Llena el álbum, gana descuentos
             </h2>
             <p className="mt-5 max-w-md text-lg text-chalk-2">
@@ -195,7 +195,7 @@ export default async function Home() {
                 className="group relative aspect-[3/4] overflow-hidden rounded-2xl border-[6px] border-chalk bg-night-3 shadow-xl transition-transform duration-300 ease-[var(--ease-out-quint)] hover:-translate-y-1"
               >
                 <div className="absolute inset-0" style={{ background: `radial-gradient(90% 70% at 50% 35%, ${s.hue}aa, #0c1912)` }} />
-                <span className="display absolute inset-0 flex items-center justify-center text-6xl text-chalk/90">{s.glyph}</span>
+                <span className="display absolute inset-0 flex items-center justify-center text-[2.6rem] sm:text-6xl text-chalk/90">{s.glyph}</span>
                 <span className="absolute inset-x-0 bottom-0 bg-chalk px-2 py-1.5 text-center">
                   <span className="display block text-sm text-night">{s.title}</span>
                 </span>

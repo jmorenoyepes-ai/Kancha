@@ -29,7 +29,7 @@ export default async function Juegos() {
   return (
     <div className="wrap pt-[calc(var(--nav-h)+48px)]">
       <p className="eyebrow">Juegos KANCHA</p>
-      <h1 data-split className="display mt-3 max-w-4xl text-[clamp(3rem,7vw,6rem)]">Gánate el descuento en la cancha</h1>
+      <h1 data-split className="display mt-3 max-w-4xl text-[clamp(2.4rem,7vw,6rem)]">Gánate el descuento en la cancha</h1>
       <p className="mt-4 max-w-2xl text-lg text-chalk-2">
         Cada juego da un cupón personal si llegas a la meta. Necesitas una cuenta para reclamarlo y puedes ganar uno por juego cada 24 horas. Los buenos
         partidos (3 o más) también suman cromos al álbum.
@@ -44,7 +44,7 @@ export default async function Juegos() {
               </span>
             </div>
             <div className="p-7">
-              <h2 className="display text-5xl">{GAMES[g].title}</h2>
+              <h2 className="display text-[2.3rem] sm:text-5xl">{GAMES[g].title}</h2>
               <ol className="mt-4 space-y-2 text-chalk-2">
                 {ART[g].how.map((h, n) => (
                   <li key={h} className="flex gap-3">

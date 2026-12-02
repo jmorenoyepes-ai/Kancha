@@ -45,11 +45,16 @@ function Ball({ shared, reduce }: { shared: React.MutableRefObject<Shared>; redu
     const p = phys.current;
     const { progress, pointer, mobile } = shared.current;
 
+    // en celular el balón es más pequeño para que tenga espacio de rodar arriba del texto
+    const sc = mobile ? 0.62 : 1;
+    const r = R * sc;
+    g.scale.setScalar(sc);
+
     // caída con rebotes
     if (!p.landed) {
       p.vy -= 22 * dt;
       p.y += p.vy * dt;
-      const floor = PITCH_Y + R;
+      const floor = PITCH_Y + r;
       if (p.y < floor) {
         p.y = floor;
         if (Math.abs(p.vy) > 1.2 && p.bounces < 4) {
@@ -63,21 +68,22 @@ function Ball({ shared, reduce }: { shared: React.MutableRefObject<Shared>; redu
       }
     }
 
-    // recorrido con el scroll: de la derecha (hero) a la izquierda (reglas de la casa)
-    const t = THREE.MathUtils.smoothstep(progress, 0.15, 0.85);
-    const startX = mobile ? 0 : 2.1;
-    const endX = mobile ? 0 : -2.3;
+    // recorrido con el scroll: de la derecha (hero) a la izquierda (reglas de la casa);
+    // en celular rueda de lado a lado por la franja de arriba, encima del texto
+    const t = THREE.MathUtils.smoothstep(progress, mobile ? 0.05 : 0.15, mobile ? 0.75 : 0.85);
+    const startX = mobile ? 0.75 : 2.1;
+    const endX = mobile ? -0.75 : -2.3;
     const x = THREE.MathUtils.lerp(startX, endX, t);
-    const z = THREE.MathUtils.lerp(0, mobile ? -0.5 : 0.6, t);
+    const z = THREE.MathUtils.lerp(0, mobile ? 0.3 : 0.6, t);
     const prevX = g.position.x;
     g.position.x = THREE.MathUtils.damp(g.position.x, x, 6, dt);
     g.position.z = THREE.MathUtils.damp(g.position.z, z, 6, dt);
-    const lift = mobile ? THREE.MathUtils.lerp(2.35, 1.9, t) : 0;
+    const lift = mobile ? THREE.MathUtils.lerp(2.55, 2.35, t) : 0;
     g.position.y = p.y + lift;
 
     // rodar de verdad: el giro corresponde a la distancia recorrida
     const dx = g.position.x - prevX;
-    s.rotation.z -= dx / R;
+    s.rotation.z -= dx / r;
 
     // giro en reposo + inclinación hacia el puntero (resorte suave)
     if (!reduce) {
@@ -89,10 +95,10 @@ function Ball({ shared, reduce }: { shared: React.MutableRefObject<Shared>; redu
     }
 
     if (shadow.current) {
-      const h = Math.max(0, g.position.y - (PITCH_Y + R) - lift);
+      const h = Math.max(0, g.position.y - (PITCH_Y + r) - lift);
       const k = 1 / (1 + h * 0.5);
       shadow.current.position.set(g.position.x, PITCH_Y + 0.01, g.position.z);
-      shadow.current.scale.setScalar(2.6 * (0.6 + 0.4 * k));
+      shadow.current.scale.setScalar(2.6 * sc * (0.6 + 0.4 * k));
       (shadow.current.material as THREE.MeshBasicMaterial).opacity = (mobile ? 0.35 : 0.8) * k;
     }
   });
@@ -134,6 +140,22 @@ export default function HeroStage() {
   const [stageRef, inView] = useInView<HTMLDivElement>("0px");
   const reduce = useReducedMotion();
   const shared = useRef<Shared>({ progress: 0, pointer: new THREE.Vector2(), mobile: false });
+  const heroText = useRef<HTMLDivElement>(null);
+
+  // en celular el texto sube por encima del balón: se desvanece mientras sale, así el balón rueda limpio
+  useEffect(() => {
+    if (reduce || !heroText.current) return;
+    const mm = gsap.matchMedia();
+    mm.add("(max-width: 767px)", () => {
+      gsap.to(heroText.current, {
+        opacity: 0,
+        y: -30,
+        ease: "none",
+        scrollTrigger: { trigger: wrap.current, start: "top top", end: "+=25%", scrub: true },
+      });
+    });
+    return () => mm.revert();
+  }, [reduce]);
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 767px)");
@@ -199,9 +221,9 @@ export default function HeroStage() {
       <div className="relative z-10 -mt-[100svh]">
         {/* Pantalla 1: hero */}
         <div className="wrap flex h-svh flex-col justify-end pb-[12svh] md:justify-center md:pb-0">
-          <div className="max-w-[640px]">
+          <div ref={heroText} className="max-w-[640px]">
             <p data-hero="eyebrow" className="eyebrow">Temporada 26/27 · Envío gratis desde $250.000</p>
-            <h1 className="display mt-5 text-[clamp(3.4rem,8.4vw,7.6rem)]">
+            <h1 className="display mt-5 text-[clamp(2.6rem,8.4vw,7.6rem)]">
               <span data-hero="title" className="block">Equipamiento de fútbol</span>
               <span data-hero="sub" className="serif mt-2 block text-[0.62em] leading-[1] text-chalk-2">para los que juegan de noche.</span>
             </h1>
@@ -224,7 +246,7 @@ export default function HeroStage() {
         <div className="wrap flex h-svh items-end pb-[10svh] md:items-center md:justify-end md:pb-0">
           <div data-reveal className="w-full max-w-[520px] rounded-[28px] border border-line/70 bg-night/70 p-7 backdrop-blur-md md:p-9">
             <p className="eyebrow">Reglas de la casa</p>
-            <h2 className="display mt-3 text-5xl md:text-6xl">Compra como en la tienda del barrio</h2>
+            <h2 className="display mt-3 text-[2.3rem] sm:text-5xl md:text-6xl">Compra como en la tienda del barrio</h2>
             <ul className="mt-7 space-y-5">
               <Rule icon={<IconTruck />} title="Envío gratis desde $250.000" body="De 2 a 5 días hábiles a cualquier ciudad. Bogotá, Medellín y Cali: 24 a 48 horas." />
               <Rule icon={<IconReturn />} title="30 días para cambiar la talla" body="Si no te queda, la recogemos en tu casa sin costo." />

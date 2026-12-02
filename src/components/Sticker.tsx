@@ -11,7 +11,7 @@ export default function Sticker({ s, missing = false, count = 0 }: { s: StickerD
   return (
     <div className="group relative aspect-[3/4] overflow-hidden rounded-2xl border-[5px] border-chalk bg-night-3 shadow-xl">
       <div className="absolute inset-0" style={{ background: `radial-gradient(90% 70% at 50% 35%, ${s.hue}bb, #0c1912)` }} />
-      <span className="display absolute inset-0 flex items-center justify-center pb-6 text-5xl text-chalk/90">{s.glyph}</span>
+      <span className="display absolute inset-0 flex items-center justify-center pb-6 text-[2.3rem] sm:text-5xl text-chalk/90">{s.glyph}</span>
       <span className="absolute inset-x-0 bottom-0 bg-chalk px-1.5 py-1 text-center">
         <span className="display block truncate text-xs text-night sm:text-sm">{s.title}</span>
       </span>

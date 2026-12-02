@@ -73,7 +73,7 @@ export default function Checkout({ user }: { user: User }) {
   if (items.length === 0 && stage !== "done")
     return (
       <div className="wrap pt-[calc(var(--nav-h)+80px)] text-center">
-        <h1 className="display text-6xl">No hay nada que pagar</h1>
+        <h1 className="display text-[2.6rem] sm:text-6xl">No hay nada que pagar</h1>
         <p className="mt-3 text-chalk-2">Tu carrito está vacío.</p>
         <Link href="/tienda" className="btn btn-primary mt-8">
           Ir a la tienda
@@ -173,7 +173,7 @@ export default function Checkout({ user }: { user: User }) {
   return (
     <div className="wrap pt-[calc(var(--nav-h)+40px)]">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="display text-[clamp(3rem,7vw,5.6rem)]">Pagar</h1>
+        <h1 className="display text-[clamp(2.4rem,7vw,5.6rem)]">Pagar</h1>
         <p className="flex items-center gap-2 text-sm text-chalk-2">
           <IconLock size={16} className="text-gold" /> Pasarela simulada: no se hace ningún cobro real
         </p>

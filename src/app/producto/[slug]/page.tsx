@@ -100,7 +100,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
       {related.length > 0 && (
         <section className="wrap py-20" aria-labelledby="rel-title">
-          <h2 id="rel-title" className="display text-5xl">
+          <h2 id="rel-title" className="display text-[2.3rem] sm:text-5xl">
             También para tu maletín
           </h2>
           <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4">

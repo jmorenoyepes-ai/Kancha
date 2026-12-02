@@ -123,7 +123,7 @@ export default function ProductBuy({
 
       <div className="pb-10">
         <p className="eyebrow">Línea {product.line}</p>
-        <h1 className="display mt-3 text-[clamp(2.8rem,5vw,4.4rem)]">{product.name}</h1>
+        <h1 className="display mt-3 text-[clamp(2.3rem,5vw,4.4rem)]">{product.name}</h1>
         <p className="mt-2 text-chalk-2">
           {product.subtitle} · {product.colorName}
         </p>

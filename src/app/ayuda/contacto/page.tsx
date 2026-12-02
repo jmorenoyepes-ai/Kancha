@@ -8,7 +8,7 @@ export default function Page() {
     <div className="wrap grid gap-12 pt-[calc(var(--nav-h)+64px)] lg:grid-cols-2">
       <div>
         <p className="eyebrow">Ayuda</p>
-        <h1 data-split className="display mt-3 text-[clamp(3rem,6vw,5rem)]">Hablemos</h1>
+        <h1 data-split className="display mt-3 text-[clamp(2.4rem,6vw,5rem)]">Hablemos</h1>
         <p className="mt-4 max-w-md text-lg text-chalk-2">Respondemos en menos de un día hábil, de lunes a sábado.</p>
         <dl className="mt-10 space-y-6">
           <div>

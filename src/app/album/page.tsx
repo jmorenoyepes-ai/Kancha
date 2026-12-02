@@ -24,7 +24,7 @@ export default async function Album() {
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div>
           <p className="eyebrow">Álbum KANCHA · Temporada 26/27</p>
-          <h1 data-split className="display mt-3 text-[clamp(3rem,8vw,7rem)]">Mi álbum</h1>
+          <h1 data-split className="display mt-3 text-[clamp(2.4rem,8vw,7rem)]">Mi álbum</h1>
           <p className="mt-3 max-w-xl text-lg text-chalk-2">3 cromos con cada compra hecha con tu cuenta y 1 por cada partido de 3 o más en los juegos. Las doradas son las más difíciles.</p>
         </div>
         <div className="text-right">
@@ -56,7 +56,7 @@ export default async function Album() {
             <section key={page.id} className="rounded-[32px] border border-line bg-[linear-gradient(180deg,#0f1e16,#0a140e)] p-6 md:p-10" aria-labelledby={`p-${page.id}`}>
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
-                  <h2 id={`p-${page.id}`} className="display text-5xl">
+                  <h2 id={`p-${page.id}`} className="display text-[2.3rem] sm:text-5xl">
                     {page.title}
                   </h2>
                   <p className="text-chalk-2">

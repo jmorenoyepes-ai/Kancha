@@ -73,7 +73,7 @@ export default async function Tienda({ searchParams }: { searchParams: Promise<S
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-8">
         <div>
           <p className="eyebrow">Tienda KANCHA</p>
-          <h1 className="display mt-3 text-[clamp(3rem,7vw,6rem)]">{title}</h1>
+          <h1 className="display mt-3 text-[clamp(2.4rem,7vw,6rem)]">{title}</h1>
         </div>
         <p className="text-chalk-2">
           {list.length} {list.length === 1 ? "producto" : "productos"}

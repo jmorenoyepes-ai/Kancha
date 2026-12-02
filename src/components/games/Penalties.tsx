@@ -2,6 +2,7 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import FitCamera from "./FitCamera";
 import Goal, { GOAL_H, GOAL_W, type NetImpact } from "./Goal";
 import Stadium from "./Stadium";
 import { Pitch, StudioEnv, useProductModel } from "../three/shared";
@@ -147,11 +148,15 @@ function Ball({ gs, fx }: { gs: React.MutableRefObject<GameState>; fx: Fx }) {
 }
 
 /** Temblor de cámara corto (gol, palo) */
+const PEN_LOOK: [number, number, number] = [0, 1.1, 0];
+
 function CameraShake({ shake }: { shake: React.MutableRefObject<number> }) {
   const { camera } = useThree();
-  const base = useMemo(() => camera.position.clone(), [camera]);
   useFrame((state, dt) => {
+    const base = (camera.userData.base as THREE.Vector3 | undefined) ?? camera.position;
     const a = shake.current;
+    if (a <= 0 && camera.userData.shaken === false) return;
+    camera.userData.shaken = a > 0;
     shake.current = Math.max(0, a - dt * 0.6);
     const t = state.clock.elapsedTime;
     camera.position.set(base.x + Math.sin(t * 61) * a * 0.25, base.y + Math.sin(t * 47) * a * 0.18, base.z);
@@ -254,6 +259,9 @@ export default function Penalties() {
   });
   const [ui, setUi] = useState({ streak: 0, best: 0, message: "", power: 0, phase: "aim" as Phase, shots: 0 });
   const [modal, setModal] = useState(false);
+  // en pantallas táctiles el texto de ayuda habla del dedo, no del ratón
+  const [touch, setTouch] = useState(false);
+  useEffect(() => setTouch(window.matchMedia("(pointer: coarse)").matches), []);
   const fx: Fx = { cheer: useRef(0), shake: useRef(0), impact: useRef<NetImpact | null>(null) };
   const powerBar = useRef<HTMLDivElement>(null);
 
@@ -365,6 +373,7 @@ export default function Penalties() {
   return (
     <div className="relative h-svh select-none overflow-hidden bg-night" onPointerDown={down} onPointerUp={up} style={{ touchAction: "none" }}>
       <Canvas shadows="percentage" dpr={[1, 1.75]} camera={{ position: [0, 1.7, 15.5], fov: 38 }} gl={{ toneMapping: THREE.ACESFilmicToneMapping }} onCreated={({ camera }) => camera.lookAt(0, 1.1, 0)}>
+        <FitCamera halfWidth={GOAL_W / 2 + 0.7} planeZ={0} lookAt={PEN_LOOK} rise={0.12} />
         <color attach="background" args={["#050a07"]} />
         <fog attach="fog" args={["#050a07", 22, 52]} />
         <StudioEnv intensity={0.35} />
@@ -421,7 +430,7 @@ export default function Penalties() {
           </p>
         ) : (
           <p className="mx-auto max-w-sm rounded-full bg-night/70 px-5 py-2 text-sm text-chalk-2 backdrop-blur">
-            {ui.phase === "charge" ? "Suelta para patear (arriba del todo se va por encima)" : "Apunta con el ratón · Mantén presionado para cargar"}
+            {ui.phase === "charge" ? "Suelta para patear (arriba del todo se va por encima)" : (touch ? "Apunta con el dedo · Mantén presionado para cargar" : "Apunta con el ratón · Mantén presionado para cargar")}
           </p>
         )}
       </div>

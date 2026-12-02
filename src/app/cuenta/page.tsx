@@ -30,7 +30,7 @@ export default async function Account() {
       <div className="flex flex-wrap items-end justify-between gap-6 border-b border-line pb-8">
         <div>
           <p className="eyebrow">Mi cuenta</p>
-          <h1 className="display mt-3 text-[clamp(3rem,7vw,6rem)]">Hola, {user.name.split(" ")[0]}</h1>
+          <h1 className="display mt-3 text-[clamp(2.4rem,7vw,6rem)]">Hola, {user.name.split(" ")[0]}</h1>
           <p className="mt-2 text-chalk-2">
             {user.email} · Hincha desde {formatDate(user.createdAt)}
           </p>

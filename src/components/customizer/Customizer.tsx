@@ -132,7 +132,7 @@ export default function Customizer({ product, sizes }: { product: { id: string; 
           <div className="space-y-8 p-6 md:p-8">
             <div>
               <p className="eyebrow">Personalizador</p>
-              <h1 className="display mt-2 text-5xl">Diseña tu camiseta</h1>
+              <h1 className="display mt-2 text-[2.3rem] sm:text-5xl">Diseña tu camiseta</h1>
               <p className="mt-2 text-sm text-chalk-2">La fabricamos en Medellín y te llega en 7 días hábiles.</p>
             </div>
 

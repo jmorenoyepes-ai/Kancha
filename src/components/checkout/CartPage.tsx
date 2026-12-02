@@ -15,7 +15,7 @@ export default function CartPage() {
 
   return (
     <div className="wrap pt-[calc(var(--nav-h)+48px)]">
-      <h1 className="display text-[clamp(3rem,7vw,6rem)]">Tu carrito</h1>
+      <h1 className="display text-[clamp(2.4rem,7vw,6rem)]">Tu carrito</h1>
       {items.length === 0 ? (
         <div className="mt-10 rounded-3xl border border-line p-12 text-center">
           <p className="display text-4xl">Banca vacía</p>

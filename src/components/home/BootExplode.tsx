@@ -60,7 +60,7 @@ function Boot({
       const t = state.clock.elapsedTime;
       root.current.rotation.y = THREE.MathUtils.lerp(-0.45, 0.55, p) + Math.sin(t * 0.4) * 0.05;
       root.current.rotation.x = 0.15 + e * 0.12;
-      root.current.position.y = Math.sin(t * 0.8) * 0.04 - e * 0.12;
+      root.current.position.y = (mobile ? 0.85 : 0) + Math.sin(t * 0.8) * 0.04 - e * 0.12;
     }
     // leyenda: cada etiqueta sigue la altura en pantalla de su pieza; la línea llega hasta el borde derecho de la pieza
     const op = THREE.MathUtils.smoothstep(e, 0.6, 0.95);
@@ -73,11 +73,11 @@ function Boot({
       return { i, x: (v.x * 0.5 + 0.5) * size.width, y: (-v.y * 0.5 + 0.5) * size.height };
     });
     // 2) carriles: ordenadas de arriba a abajo, cada etiqueta queda al menos GAP px debajo de la anterior
-    const GAP = 52;
+    const GAP = mobile ? 30 : 52;
     const lanes = [...spots].sort((a, b) => a.y - b.y);
     for (let k = 1; k < lanes.length; k++) lanes[k].y = Math.max(lanes[k].y, lanes[k - 1].y + GAP);
     // si el bloque se sale por abajo, se sube entero
-    const overflow = lanes.length ? lanes[lanes.length - 1].y - (size.height - 40) : 0;
+    const overflow = lanes.length ? lanes[lanes.length - 1].y - (mobile ? size.height * 0.52 : size.height - 40) : 0;
     if (overflow > 0) lanes.forEach((l) => (l.y -= overflow));
     for (const s of spots) {
       const el = labels.current[s.i];
@@ -94,7 +94,7 @@ function Boot({
 
   if (!obj) return null;
   return (
-    <group ref={root} scale={mobile ? 0.5 : 1.05} position={[mobile ? 0 : 0.35, mobile ? 1.55 : 0, 0]}>
+    <group ref={root} scale={mobile ? 0.37 : 1.05} position={[mobile ? -0.3 : 0.35, mobile ? 0.85 : 0, 0]}>
       <primitive object={obj} />
     </group>
   );
@@ -147,7 +147,7 @@ export default function BootExplode({ productSlug = "origen-elite-fg-verde", pri
         </Canvas>
 
         {/* leyenda de piezas (columna derecha) */}
-        <div aria-hidden className="pointer-events-none absolute inset-y-0 hidden md:block right-[max(16px,calc((100vw-var(--wrap))/2))] top-0 w-[150px] md:w-[210px]">
+        <div aria-hidden className="pointer-events-none absolute inset-y-0 right-[max(12px,calc((100vw-var(--wrap))/2))] top-0 w-[96px] md:w-[210px]">
           {legend.map((l, i) => (
             <div
               key={l.label}
@@ -159,7 +159,7 @@ export default function BootExplode({ productSlug = "origen-elite-fg-verde", pri
             >
               <span className="absolute right-full mr-2 h-px bg-gold/60" />
               <span>
-                <span className="display block text-lg leading-tight text-chalk md:text-xl">{l.label}</span>
+                <span className="display block text-sm leading-tight text-chalk md:text-xl">{l.label}</span>
                 <span className="hidden text-xs text-chalk-2 md:block">{l.detail}</span>
               </span>
             </div>
@@ -170,7 +170,7 @@ export default function BootExplode({ productSlug = "origen-elite-fg-verde", pri
           <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[62%] bg-gradient-to-t from-night via-night/85 to-transparent md:hidden" />
           <div className="max-w-[380px]">
             <p className="eyebrow">{copy.k}</p>
-            <h2 id="boot-title" className="display mt-3 text-[clamp(2.8rem,5.2vw,4.6rem)]">
+            <h2 id="boot-title" className="display mt-3 text-[clamp(2.3rem,5.2vw,4.6rem)]">
               {copy.t}
             </h2>
             <p className="mt-4 text-lg text-chalk-2">{copy.b}</p>

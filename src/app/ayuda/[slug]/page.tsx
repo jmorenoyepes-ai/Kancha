@@ -171,7 +171,7 @@ export default async function HelpPage({ params }: { params: Promise<{ slug: str
         </ul>
       </nav>
       <article className="prose-kancha max-w-3xl">
-        <h1 className="display text-[clamp(3rem,6vw,5rem)]">{p.title}</h1>
+        <h1 className="display text-[clamp(2.4rem,6vw,5rem)]">{p.title}</h1>
         <p className="mt-4 text-xl text-chalk-2">{p.intro}</p>
         <div className="mt-10">{p.body}</div>
       </article>

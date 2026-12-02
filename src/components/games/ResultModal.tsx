@@ -39,7 +39,7 @@ export default function ResultModal({
             className="w-full max-w-md rounded-[28px] border border-line bg-night-2 p-7 text-center"
           >
             <p className="eyebrow">{title}</p>
-            <h2 id="res-title" className="display mt-2 text-6xl">
+            <h2 id="res-title" className="display mt-2 text-[2.6rem] sm:text-6xl">
               {score} {unit}
             </h2>
             {result?.coupon ? (

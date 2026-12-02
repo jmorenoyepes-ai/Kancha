@@ -40,7 +40,7 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
     <div className="wrap grid min-h-svh place-items-center pb-16 pt-[calc(var(--nav-h)+40px)]">
       <div className="w-full max-w-md">
         <p className="eyebrow">{mode === "login" ? "Bienvenido de vuelta" : "Únete a KANCHA"}</p>
-        <h1 className="display mt-3 text-6xl">{mode === "login" ? "Ingresar" : "Crear cuenta"}</h1>
+        <h1 className="display mt-3 text-[2.6rem] sm:text-6xl">{mode === "login" ? "Ingresar" : "Crear cuenta"}</h1>
         <p className="mt-3 text-chalk-2">
           {mode === "login" ? "Sigue tus pedidos, guarda favoritos y reclama tus cupones." : "Con cuenta ganas cromos del álbum en cada compra y puedes reclamar los cupones de los juegos."}
         </p>

@@ -100,7 +100,7 @@ export default function KitsTimeline() {
         <div className="wrap relative z-10 flex h-full flex-col justify-between py-[calc(var(--nav-h)+4svh)] md:flex-row md:items-end md:pb-[10svh]">
           <div className="max-w-sm">
             <p className="eyebrow">Línea Clásico 70</p>
-            <h2 id="kits-title" className="display mt-3 text-[clamp(2.6rem,5vw,4.4rem)]">
+            <h2 id="kits-title" className="display mt-3 text-[clamp(2.2rem,5vw,4.4rem)]">
               Cincuenta años de camisetas
             </h2>
           </div>

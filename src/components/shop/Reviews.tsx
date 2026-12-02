@@ -37,12 +37,12 @@ export default function Reviews({ productId, reviews, canReview, logged }: { pro
     <section id="opiniones" className="wrap scroll-mt-24 border-t border-line py-20" aria-labelledby="rev-title">
       <div className="grid gap-10 lg:grid-cols-[1fr_2fr]">
         <div>
-          <h2 id="rev-title" className="display text-5xl">
+          <h2 id="rev-title" className="display text-[2.3rem] sm:text-5xl">
             Opiniones
           </h2>
           {reviews.length > 0 ? (
             <div className="mt-4 flex items-center gap-3">
-              <span className="display text-6xl">{avg.toFixed(1)}</span>
+              <span className="display text-[2.6rem] sm:text-6xl">{avg.toFixed(1)}</span>
               <span>
                 <Stars value={avg} size={18} />
                 <span className="block text-sm text-mute">{reviews.length} opiniones de compradores verificados</span>

@@ -189,6 +189,38 @@ function weightsFor(pos, b) {
   return [[b, 1]];
 }
 
+// ── 2b. Pesos de la piel; la ropa copia los del vértice de piel más cercano ──
+// (los grupos de la ropa no coinciden con los del cuerpo: una manga puede venir en "lCollar" y quedarse
+//  pegada al pecho mientras el brazo baja; copiando la piel de debajo, la tela sigue exactamente al brazo)
+const skinW = new Map();
+for (const f of faces)
+  if (f.layer === "BASE")
+    for (const vi of f.v) if (!skinW.has(vi)) skinW.set(vi, weightsFor([V[vi * 3], V[vi * 3 + 1], V[vi * 3 + 2]], f.bone));
+const CELL = 0.03;
+const grid = new Map();
+const cellKey = (x, y, z) => `${Math.floor(x / CELL)},${Math.floor(y / CELL)},${Math.floor(z / CELL)}`;
+for (const vi of skinW.keys()) {
+  const k = cellKey(V[vi * 3], V[vi * 3 + 1], V[vi * 3 + 2]);
+  let c = grid.get(k);
+  if (!c) grid.set(k, (c = []));
+  c.push(vi);
+}
+function nearestSkin(pos) {
+  const cx = Math.floor(pos[0] / CELL), cy = Math.floor(pos[1] / CELL), cz = Math.floor(pos[2] / CELL);
+  for (let r = 1; r < 6; r++) {
+    let best = -1, bd = Infinity;
+    for (let x = cx - r; x <= cx + r; x++)
+      for (let y = cy - r; y <= cy + r; y++)
+        for (let z = cz - r; z <= cz + r; z++)
+          for (const vi of grid.get(`${x},${y},${z}`) ?? []) {
+            const d = (V[vi * 3] - pos[0]) ** 2 + (V[vi * 3 + 1] - pos[1]) ** 2 + (V[vi * 3 + 2] - pos[2]) ** 2;
+            if (d < bd) (bd = d), (best = vi);
+          }
+    if (best >= 0) return best;
+  }
+  return -1;
+}
+
 // ── 3. Primitivas: vértices únicos por (posición, uv) dentro de cada parte ──
 const parts = new Map();
 for (const f of faces) {
@@ -206,7 +238,12 @@ for (const f of faces) {
       const pos = [V[vi * 3], V[vi * 3 + 1], V[vi * 3 + 2]];
       P.pos.push(...pos);
       P.uv.push(T[f.t[k] * 2] - tile, 1 - T[f.t[k] * 2 + 1]);
-      const ws = weightsFor(pos, f.bone);
+      let ws;
+      if (f.layer === "BASE") ws = skinW.get(vi);
+      else {
+        const n = nearestSkin(pos);
+        ws = n >= 0 ? skinW.get(n) : weightsFor(pos, f.bone);
+      }
       P.j.push(ws[0][0], ws[1]?.[0] ?? 0, 0, 0);
       P.w.push(ws[0][1], ws[1]?.[1] ?? 0, 0, 0);
     }

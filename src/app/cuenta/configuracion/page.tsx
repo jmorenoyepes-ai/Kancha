@@ -15,7 +15,7 @@ export default async function Settings() {
       <Link href="/cuenta" className="link text-sm text-chalk-2">
         ← Volver a mi cuenta
       </Link>
-      <h1 className="display mt-4 text-[clamp(3rem,6vw,5rem)]">Configuración</h1>
+      <h1 className="display mt-4 text-[clamp(2.4rem,6vw,5rem)]">Configuración</h1>
       <p className="mt-2 text-chalk-2">{user.email}</p>
       <ProfileForm user={{ name: user.name, phone: user.phone ?? "", city: user.city ?? "" }} />
     </div>

@@ -221,7 +221,7 @@ export default function Nav({ session }: { session: { name: string; role: string
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.04 + i * 0.035, duration: 0.3, ease: [0.23, 1, 0.32, 1] }}
                 >
-                  <Link href={l.href} className="display block py-2 text-5xl">
+                  <Link href={l.href} className="display block py-2 text-[2.3rem] sm:text-5xl">
                     {l.label}
                   </Link>
                 </motion.div>

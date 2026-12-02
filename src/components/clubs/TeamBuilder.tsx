@@ -114,7 +114,7 @@ export default function TeamBuilder({ user }: { user: { name: string; email: str
       <section className="wrap grid gap-10 py-12 lg:grid-cols-[1fr_1fr]">
         <div>
           <p className="eyebrow">Uniformes para clubes</p>
-          <h1 className="display mt-3 text-[clamp(3rem,6vw,5.4rem)]">Viste a todo el equipo</h1>
+          <h1 className="display mt-3 text-[clamp(2.4rem,6vw,5.4rem)]">Viste a todo el equipo</h1>
           <p className="mt-4 max-w-lg text-lg text-chalk-2">Desde 8 jugadores. Cada camiseta lleva su nombre y número, y te las entregamos marcadas por talla en 10 días hábiles.</p>
           <ul className="mt-8 grid gap-2">
             {TEAM_TIERS.map((t) => (

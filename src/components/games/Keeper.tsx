@@ -2,6 +2,7 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import FitCamera from "./FitCamera";
 import Goal, { GOAL_H, GOAL_W, type NetImpact } from "./Goal";
 import Stadium from "./Stadium";
 import { Pitch, StudioEnv, useProductModel } from "../three/shared";
@@ -190,6 +191,8 @@ function Ball({ st, fx }: { st: React.MutableRefObject<State>; fx: Fx }) {
   );
 }
 
+const KEEPER_LOOK: [number, number, number] = [0, 1.1, -10];
+
 function Logic({ st, onEvent }: { st: React.MutableRefObject<State>; onEvent: (e: "save" | "goal" | "miss") => void }) {
   const { camera, pointer, raycaster } = useThree();
   const plane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.6), []);
@@ -290,6 +293,7 @@ export default function Keeper() {
   return (
     <div className="relative h-svh cursor-none select-none overflow-hidden bg-night" style={{ touchAction: "none" }}>
       <Canvas shadows="percentage" dpr={[1, 1.75]} camera={{ position: [0, 1.35, 4.2], fov: 62 }} gl={{ toneMapping: THREE.ACESFilmicToneMapping }} onCreated={({ camera }) => camera.lookAt(0, 1.1, -10)}>
+        <FitCamera halfWidth={GOAL_W / 2 + 0.35} planeZ={0.6} lookAt={KEEPER_LOOK} rise={0.05} />
         <color attach="background" args={["#050a07"]} />
         <fog attach="fog" args={["#050a07", 20, 60]} />
         <StudioEnv intensity={0.35} />
@@ -345,9 +349,9 @@ export default function Keeper() {
         <div className="absolute inset-0 flex cursor-auto items-center justify-center bg-night/70 p-5 backdrop-blur-sm">
           <div className="max-w-md rounded-[28px] border border-line bg-night-2 p-8 text-center">
             <p className="eyebrow">El muro</p>
-            <h1 className="display mt-2 text-6xl">Ponte los guantes</h1>
+            <h1 className="display mt-2 text-[2.6rem] sm:text-6xl">Ponte los guantes</h1>
             <p className="mt-3 text-chalk-2">
-              Mueve el ratón (o el dedo) para tapar el arco. Ataja {RULES.goal} remates antes de recibir {LIVES} goles y ganas {RULES.percent}% de descuento. Cada vez
+              Mueve el ratón o arrastra el dedo para tapar el arco. Ataja {RULES.goal} remates antes de recibir {LIVES} goles y ganas {RULES.percent}% de descuento. Cada vez
               patean más fuerte y con más efecto.
             </p>
             <button className="btn btn-gold mt-6" onClick={begin}>

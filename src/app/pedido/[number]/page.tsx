@@ -35,7 +35,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   return (
     <div className="wrap max-w-5xl pt-[calc(var(--nav-h)+48px)]">
       <p className="eyebrow">Pedido {order.number}</p>
-      <h1 className="display mt-3 text-[clamp(3rem,7vw,6rem)]">{fresh ? (order.status === "PENDING" ? "Pedido confirmado" : "¡Golazo! Pago aprobado") : STATUS_LABEL[order.status]}</h1>
+      <h1 className="display mt-3 text-[clamp(2.4rem,7vw,6rem)]">{fresh ? (order.status === "PENDING" ? "Pedido confirmado" : "¡Golazo! Pago aprobado") : STATUS_LABEL[order.status]}</h1>
       <p className="mt-3 max-w-xl text-lg text-chalk-2">
         {fresh ? "Guarda el número del pedido para consultarlo cuando quieras. " : ""}
         {order.status === "CANCELLED" ? "Este pedido fue cancelado y el stock se devolvió." : `Entrega en ${order.city}, ${order.department}.`}
