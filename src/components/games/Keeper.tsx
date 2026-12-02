@@ -2,8 +2,11 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import Goal, { GOAL_H, GOAL_W } from "./Goal";
-import { Floodlight, Pitch, StudioEnv, useProductModel } from "../three/shared";
+import Goal, { GOAL_H, GOAL_W, type NetImpact } from "./Goal";
+import Stadium from "./Stadium";
+import { Pitch, StudioEnv, useProductModel } from "../three/shared";
+import { loadGlovePair } from "@/three/gltf";
+import { blend, loadPlayer, POSES, runPose, type PlayerRig, type Pose } from "@/three/player";
 import { useGameSession } from "./useGameSession";
 import ResultModal from "./ResultModal";
 import { GAMES } from "@/lib/games";
@@ -13,11 +16,30 @@ const RULES = GAMES.portero;
 const LIVES = 3;
 
 type Shot = { from: THREE.Vector3; to: THREE.Vector3; T: number; t: number; curve: number; dip: number; resolved: boolean; saved: boolean };
-type State = { running: boolean; saves: number; conceded: number; shot: Shot | null; wait: number; hands: THREE.Vector3; n: number };
+type State = { running: boolean; saves: number; conceded: number; shot: Shot | null; wait: number; hands: THREE.Vector3; n: number; next: THREE.Vector3 };
+type Fx = { cheer: React.MutableRefObject<number>; impact: React.MutableRefObject<NetImpact | null>; punch: React.MutableRefObject<number> };
 
-function Gloves({ st }: { st: React.MutableRefObject<State> }) {
-  const left = useProductModel("glove", { palm: "#d7ff3a", back: "#111614", accent: "#d7ff3a" }, 0.42);
-  const right = useProductModel("glove", { palm: "#d7ff3a", back: "#111614", accent: "#d7ff3a" }, 0.42);
+// de dónde sale el próximo remate (se decide antes para que el delantero alcance a perfilarse)
+const randomFrom = () => new THREE.Vector3((Math.random() - 0.5) * 14, 0.11, -16 - Math.random() * 4);
+const GLOVES = { palm: "#d7ff3a", back: "#111614", accent: "#d7ff3a" };
+const STRIKER_KIT = { shirt: "#f2e8d5", sleeves: "#1d6b3c", shorts: "#1d6b3c", socks: "#f2e8d5", boots: "#111614", accent: "#8fd64a" };
+
+function Gloves({ st, fx }: { st: React.MutableRefObject<State>; fx: Fx }) {
+  const [pair, setPair] = useState<[THREE.Mesh, THREE.Mesh] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    loadGlovePair(GLOVES).then((p) => {
+      if (!alive) return;
+      for (const g of p) {
+        const h = g.geometry.boundingBox!.getSize(new THREE.Vector3()).y;
+        g.scale.setScalar(0.62 / h); // el tamaño visible coincide con el alcance real de la atajada (0,55 m)
+      }
+      setPair(p);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
   const ref = useRef<THREE.Group>(null);
   const vel = useRef(new THREE.Vector3());
   useFrame((_, dt) => {
@@ -29,35 +51,136 @@ function Gloves({ st }: { st: React.MutableRefObject<State> }) {
     ref.current.position.y = THREE.MathUtils.damp(ref.current.position.y, target.y, 22, dt);
     vel.current.subVectors(ref.current.position, prev).divideScalar(Math.max(dt, 1e-3));
     ref.current.rotation.z = THREE.MathUtils.clamp(-vel.current.x * 0.03, -0.5, 0.5);
+    // al atajar, los guantes empujan hacia adelante
+    fx.punch.current = Math.max(0, fx.punch.current - dt * 4);
+    ref.current.position.z = 0.6 - Math.sin(fx.punch.current * Math.PI) * 0.25;
   });
-  if (!left || !right) return null;
+  if (!pair) return null;
   return (
     <group ref={ref} position={[0, 1.2, 0.6]}>
       {/* vemos el dorso de los guantes: el jugador mira hacia el campo */}
-      <group position={[-0.24, 0, 0]} rotation={[0, Math.PI, 0.25]} scale={[-1, 1, 1]}>
-        <primitive object={left} />
+      <group position={[-0.27, 0, 0]} rotation={[0.15, 0, 0.18]}>
+        <primitive object={pair[0]} />
       </group>
-      <group position={[0.24, 0, 0]} rotation={[0, Math.PI, -0.25]}>
-        <primitive object={right} />
+      {/* el par viene uno de dorso y otro de palma: el derecho se gira para que ambos muestren el dorso */}
+      <group position={[0.27, 0, 0]} rotation={[0.15, Math.PI, 0.18]}>
+        <primitive object={pair[1]} />
       </group>
     </group>
   );
 }
 
-function Ball({ st }: { st: React.MutableRefObject<State> }) {
+/** Delantero rival al fondo: se perfila, toma carrera y remata justo cuando sale el disparo */
+function Striker({ st }: { st: React.MutableRefObject<State> }) {
+  const [rig, setRig] = useState<PlayerRig | null>(null);
+  const root = useRef<THREE.Group>(null);
+  const runPhase = useRef(0);
+  const pos = useMemo(() => new THREE.Vector3(0, 0, -18), []);
+  const want = useMemo(() => new THREE.Vector3(), []);
+  const dir = useMemo(() => new THREE.Vector3(), []);
+  useEffect(() => {
+    let alive = true;
+    loadPlayer(STRIKER_KIT).then((r) => {
+      if (!alive) return;
+      r.object.traverse((o) => ((o as THREE.Mesh).isMesh && ((o as THREE.Mesh).castShadow = true)));
+      setRig(r);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  useFrame((state, dt) => {
+    if (!rig || !root.current) return;
+    const g = st.current;
+    const s = g.shot;
+    const kicking = s && s.t < 0.7;
+    const ball = kicking ? s.from : g.next;
+    dir.set(-ball.x, 0, 0.6 - ball.z).normalize(); // hacia el arco
+    let pose: Pose = POSES.idle;
+    let back = 2.6; // metros detrás del balón
+    if (!g.running) {
+      want.set(0, 0, -18);
+      back = 0;
+    } else if (kicking) {
+      // golpeo y seguimiento
+      back = 0.35;
+      const k = THREE.MathUtils.smoothstep(s.t, 0.12, 0.6);
+      pose = blend([POSES.strike, 1 - k], [POSES.idle, k]);
+    } else if (!s && g.wait < 0.8) {
+      // carrera: de 2,6 m al balón, con la carga de la pierna al final
+      const u = 1 - Math.max(0, g.wait) / 0.8;
+      back = 0.35 + 2.25 * (1 - u);
+      runPhase.current += dt * 14;
+      const w = THREE.MathUtils.smoothstep(u, 0.72, 0.95);
+      pose = blend([runPose(runPhase.current, 1), 1 - w], [POSES.windup, w]);
+    }
+    if (g.running) want.copy(ball).addScaledVector(dir, -back).setY(0);
+    const dist = pos.distanceTo(want);
+    // si está lejos de su posición, trota hasta ella
+    const kPos = kicking || (!s && g.wait < 0.8) ? 30 : 4;
+    pos.x = THREE.MathUtils.damp(pos.x, want.x, kPos, dt);
+    pos.z = THREE.MathUtils.damp(pos.z, want.z, kPos, dt);
+    if (!kicking && !(!s && g.wait < 0.8) && dist > 0.4) {
+      runPhase.current += dt * 11;
+      pose = runPose(runPhase.current, Math.min(1, dist / 2));
+    }
+    root.current.position.copy(pos);
+    root.current.rotation.y = Math.atan2(dir.x, dir.z);
+    void state;
+    rig.apply(pose, dt, 14);
+  });
+  return <group ref={root}>{rig && <primitive object={rig.object} />}</group>;
+}
+
+function Ball({ st, fx }: { st: React.MutableRefObject<State>; fx: Fx }) {
   const obj = useProductModel("ball", { kind: "soccer", primary: "#f4f1ea", secondary: "#7a1f2b", seam: "#c9c1ad" }, 0.22);
   const ref = useRef<THREE.Group>(null);
-  useFrame(() => {
+  const prev = useRef(new THREE.Vector3());
+  const p = useMemo(() => new THREE.Vector3(), []);
+  const axis = useMemo(() => new THREE.Vector3(), []);
+  const q = useMemo(() => new THREE.Quaternion(), []);
+  const hitDone = useRef(false);
+  useFrame((state) => {
     if (!ref.current) return;
-    const s = st.current.shot;
-    ref.current.visible = !!s;
-    if (!s) return;
-    const t = Math.min(1, s.t / s.T);
-    const p = new THREE.Vector3().lerpVectors(s.from, s.to, t);
-    p.x += Math.sin(t * Math.PI) * s.curve;
-    p.y += Math.sin(t * Math.PI) * 0.6 - s.dip * t * t;
+    const g = st.current;
+    const s = g.shot;
+    ref.current.visible = !!s || g.running;
+    if (!s) {
+      // quieto en el punto del próximo remate
+      p.copy(g.next);
+      hitDone.current = false;
+    } else {
+      const t = Math.min(1, s.t / s.T);
+      p.lerpVectors(s.from, s.to, t);
+      p.x += Math.sin(t * Math.PI) * s.curve;
+      p.y += Math.sin(t * Math.PI) * 0.6 - s.dip * t * t;
+      const after = Math.max(0, (s.t - s.T) / (s.T * 0.25)); // 0..1 después de llegar al arco
+      if (s.resolved && after > 0) {
+        if (s.saved) {
+          // rebote: sale despedido hacia adelante y arriba
+          p.z -= after * 3.2;
+          p.y += Math.sin(after * Math.PI) * 0.8;
+          p.x += (s.to.x - g.hands.x) * after * 2;
+        } else if (Math.abs(s.to.x) < GOAL_W / 2 && s.to.y - s.dip < GOAL_H) {
+          // gol: se mete hasta la red y la infla (el arco está girado: x local = -x)
+          if (!hitDone.current) {
+            hitDone.current = true;
+            fx.impact.current = { x: -s.to.x, y: Math.min(s.to.y - s.dip, GOAL_H * 0.8), time: state.clock.elapsedTime, strength: 0.7 };
+          }
+          const e = 1 - (1 - Math.min(1, after)) ** 3;
+          p.z += e * 1.25;
+          p.y = THREE.MathUtils.lerp(p.y, Math.max(0.11, p.y * 0.5), e);
+        }
+      }
+    }
+    const d = p.distanceTo(prev.current);
+    if (d > 1e-5 && d < 2) {
+      axis.subVectors(p, prev.current).cross(THREE.Object3D.DEFAULT_UP).normalize().negate();
+      q.setFromAxisAngle(axis, d / 0.11);
+      ref.current.quaternion.premultiply(q);
+    }
+    prev.current.copy(p);
     ref.current.position.copy(p);
-    ref.current.rotation.x += 0.35;
   });
   if (!obj) return null;
   return (
@@ -83,7 +206,8 @@ function Logic({ st, onEvent }: { st: React.MutableRefObject<State>; onEvent: (e
         // dificultad progresiva: más rápido, más efecto, más engaño
         const lvl = g.n;
         const T = Math.max(0.52, 1.35 - lvl * 0.045);
-        const from = new THREE.Vector3((Math.random() - 0.5) * 14, 0.11, -16 - Math.random() * 4);
+        const from = g.next.clone();
+        g.next = randomFrom();
         const offTarget = Math.random() < 0.12;
         const to = new THREE.Vector3(
           offTarget ? (Math.random() < 0.5 ? -1 : 1) * (GOAL_W / 2 + 0.6) : (Math.random() - 0.5) * (GOAL_W - 0.6),
@@ -123,7 +247,8 @@ function Logic({ st, onEvent }: { st: React.MutableRefObject<State>; onEvent: (e
 
 export default function Keeper() {
   const session = useGameSession("portero");
-  const st = useRef<State>({ running: false, saves: 0, conceded: 0, shot: null, wait: 1, hands: new THREE.Vector3(0, 1.2, 0.6), n: 0 });
+  const st = useRef<State>({ running: false, saves: 0, conceded: 0, shot: null, wait: 1, hands: new THREE.Vector3(0, 1.2, 0.6), n: 0, next: randomFrom() });
+  const fx: Fx = { cheer: useRef(0), impact: useRef<NetImpact | null>(null), punch: useRef(0) };
   const [ui, setUi] = useState({ saves: 0, conceded: 0, flash: "" as "" | "save" | "goal" | "miss", started: false, n: 0 });
   const [modal, setModal] = useState(false);
 
@@ -135,7 +260,7 @@ export default function Keeper() {
 
   async function begin() {
     await session.start();
-    st.current = { ...st.current, running: true, saves: 0, conceded: 0, shot: null, wait: 1.2, n: 0 };
+    st.current = { ...st.current, running: true, saves: 0, conceded: 0, shot: null, wait: 1.2, n: 0, next: randomFrom() };
     setUi({ saves: 0, conceded: 0, flash: "", started: true, n: 0 });
     setModal(false);
     sfx.whistle();
@@ -145,9 +270,12 @@ export default function Keeper() {
     const g = st.current;
     if (e === "save") {
       g.saves++;
+      fx.punch.current = 1;
+      fx.cheer.current = Math.max(fx.cheer.current, 0.5);
       sfx.save();
     } else if (e === "goal") {
       g.conceded++;
+      fx.cheer.current = 1;
       sfx.roar(0.6);
     }
     setUi((u) => ({ ...u, saves: g.saves, conceded: g.conceded, flash: e, n: u.n + 1 }));
@@ -162,19 +290,29 @@ export default function Keeper() {
   return (
     <div className="relative h-svh cursor-none select-none overflow-hidden bg-night" style={{ touchAction: "none" }}>
       <Canvas shadows="percentage" dpr={[1, 1.75]} camera={{ position: [0, 1.35, 4.2], fov: 62 }} gl={{ toneMapping: THREE.ACESFilmicToneMapping }} onCreated={({ camera }) => camera.lookAt(0, 1.1, -10)}>
-        <color attach="background" args={["#07100b"]} />
-        <fog attach="fog" args={["#07100b", 14, 34]} />
+        <color attach="background" args={["#050a07"]} />
+        <fog attach="fog" args={["#050a07", 20, 60]} />
         <StudioEnv intensity={0.35} />
-        <ambientLight intensity={0.3} />
-        <directionalLight position={[4, 9, 6]} intensity={2.4} castShadow />
-        <Floodlight position={[-14, 10, -22]} target={[0, 0, -6]} />
-        <Floodlight position={[14, 10, -22]} target={[0, 0, -6]} />
+        <hemisphereLight args={["#bcd3ff", "#0d2414", 0.35]} />
+        <directionalLight position={[4, 12, 8]} intensity={1.2} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-12} shadow-camera-right={12} shadow-camera-top={4} shadow-camera-bottom={-24} />
+        <Stadium
+          back={-30}
+          side={22}
+          cheer={fx.cheer}
+          towers={[
+            { position: [-19, 15, -24], target: [0, 0, -12] },
+            { position: [19, 15, -24], target: [0, 0, -12] },
+            { position: [-19, 15, 8], target: [0, 0.5, -8] },
+            { position: [19, 15, 8], target: [0, 0.5, -8] },
+          ]}
+        />
         <group position={[0, 0, 0.6]} rotation-y={Math.PI}>
-          <Goal depth={1.4} />
+          <Goal depth={1.4} impact={fx.impact} netOpacity={0.22} />
         </group>
-        <Pitch y={0} />
-        <Gloves st={st} />
-        <Ball st={st} />
+        <Pitch y={0} box={{ z: 0.6, dir: -1 }} />
+        <Striker st={st} />
+        <Gloves st={st} fx={fx} />
+        <Ball st={st} fx={fx} />
         <Logic st={st} onEvent={onEvent} />
       </Canvas>
 

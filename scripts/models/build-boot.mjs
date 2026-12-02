@@ -42,7 +42,7 @@ async function regionMask(file) {
   // detalle = filtro paso alto de la luminancia (tejido y relieve), igual en zonas claras y oscuras
   const lumBuf = Buffer.alloc(info.width * info.height);
   for (let i = 0, k = 0; i < data.length; i += 3, k++) lumBuf[k] = Math.round(0.3 * data[i] + 0.59 * data[i + 1] + 0.11 * data[i + 2]);
-  const blurred = await sharp(lumBuf, { raw: { width: info.width, height: info.height, channels: 1 } }).blur(10).raw().toBuffer();
+  const blurred = await sharp(lumBuf, { raw: { width: info.width, height: info.height, channels: 1 } }).blur(10).extractChannel(0).raw().toBuffer();
   const out = Buffer.alloc(info.width * info.height * 3);
   for (let i = 0, j = 0, k = 0; i < data.length; i += 3, j += 3, k++) {
     const r = data[i] / 255, g = data[i + 1] / 255, b = data[i + 2] / 255;

@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import type { BootConfig } from "./types";
+import type { BagConfig, BallConfig, BootConfig, BottleConfig, GloveConfig } from "./types";
 import type { ExplodePart } from "./models";
 import { shade } from "./util";
 
@@ -148,3 +148,132 @@ export const usesRealBoot = (model: string, config: unknown) => {
   const kind = (config as BootConfig | undefined)?.kind;
   return model === "boot" && (kind === "boot" || kind === "turf");
 };
+
+// ── Accesorios reales: balones, guantes, bolso y termo ──
+const MODEL_URL = { balls: "/models/balls.glb", glove: "/models/glove.glb", bag: "/models/bag.glb", bottle: "/models/bottle.glb" };
+
+/** Copia un nodo del modelo base (comparte geometría) dentro de un grupo nuevo */
+async function cloneNode(url: string, name?: string) {
+  const template = await loadModel(url);
+  const src = name ? template.getObjectByName(name) : template;
+  if (!src) throw new Error(`No existe el nodo ${name} en ${url}`);
+  const g = new THREE.Group();
+  const c = src.clone(true);
+  c.position.set(0, 0, 0);
+  g.add(c);
+  return g;
+}
+
+const eachMesh = (g: THREE.Object3D, fn: (m: THREE.Mesh, mat: THREE.MeshStandardMaterial) => void) =>
+  g.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh) fn(m, m.material as THREE.MeshStandardMaterial);
+  });
+
+function painted(base: THREE.MeshStandardMaterial, color: string, roughness?: number, metalness?: number) {
+  const mat = base.clone();
+  mat.color.set(color);
+  if (roughness !== undefined) mat.roughness = roughness;
+  if (metalness !== undefined) mat.metalness = metalness;
+  return mat;
+}
+
+async function buildRealBall(cfg: BallConfig) {
+  const basket = cfg.kind === "basket";
+  const g = await cloneNode(MODEL_URL.balls, basket ? "basket" : "soccer");
+  eachMesh(g, (m, mat) => {
+    const seam = cfg.seam ?? shade(cfg.secondary, 0.1);
+    if (mat.name === "primary") m.material = painted(mat, cfg.primary, basket ? 0.7 : 0.42);
+    else if (mat.name === "secondary") m.material = painted(mat, cfg.secondary, 0.48);
+    else if (mat.name === "seam") m.material = painted(mat, basket ? cfg.secondary : seam, 0.6);
+  });
+  return g;
+}
+
+async function buildRealGlove(cfg: GloveConfig) {
+  const g = await cloneNode(MODEL_URL.glove);
+  eachMesh(g, (m, mat) => {
+    const r = recolorMaterial(mat, { light: cfg.palm, dark: cfg.back, detail: cfg.accent });
+    r.normalScale.set(0.6, 0.6);
+    r.envMapIntensity = 0.6;
+    m.material = r;
+  });
+  return g;
+}
+
+async function buildRealBag(cfg: BagConfig) {
+  const g = await cloneNode(MODEL_URL.bag);
+  eachMesh(g, (m, mat) => {
+    if (mat.name === "body") {
+      const r = recolorMaterial(mat, { light: cfg.body, dark: shade(cfg.body, -0.55), detail: cfg.accent });
+      r.envMapIntensity = 0.45;
+      m.material = r;
+    } else if (mat.name === "strap") m.material = painted(mat, cfg.accent, 0.8, 0);
+    else if (mat.name === "metal") m.material = painted(mat, "#b9bcb8", 0.32, 0.9);
+  });
+  return g;
+}
+
+async function buildRealBottle(cfg: BottleConfig) {
+  const g = await cloneNode(MODEL_URL.bottle);
+  eachMesh(g, (m, mat) => {
+    if (mat.name === "body") m.material = painted(mat, cfg.body, 0.28, 0.75);
+    else if (mat.name === "cap") m.material = painted(mat, cfg.cap, 0.35, 0.6);
+    else if (mat.name === "sleeve") m.material = painted(mat, cfg.cap, 0.85, 0);
+  });
+  return g;
+}
+
+/** Modelo real para un producto, o null si ese tipo sigue siendo procedural */
+export async function buildRealModel(model: string, config: unknown): Promise<THREE.Group | null> {
+  if (usesRealBoot(model, config)) return buildRealBoot(config as BootConfig);
+  switch (model) {
+    case "ball": {
+      const kind = (config as BallConfig).kind;
+      return kind === "volley" ? null : buildRealBall(config as BallConfig);
+    }
+    case "glove": return buildRealGlove(config as GloveConfig);
+    case "bag": return buildRealBag(config as BagConfig);
+    case "bottle": return buildRealBottle(config as BottleConfig);
+    default: return null;
+  }
+}
+
+/** Separa el par de guantes en izquierdo y derecho (para las manos del arquero en el juego) */
+export async function loadGlovePair(cfg: GloveConfig) {
+  const g = await buildRealGlove(cfg);
+  const mesh = g.getObjectByProperty("isMesh", true) as THREE.Mesh;
+  const geo = mesh.geometry;
+  const pos = geo.getAttribute("position");
+  const idx = geo.getIndex();
+  const count = idx ? idx.count : pos.count;
+  const sides: number[][] = [[], []];
+  for (let i = 0; i < count; i += 3) {
+    const a = idx ? idx.getX(i) : i, b = idx ? idx.getX(i + 1) : i + 1, c = idx ? idx.getX(i + 2) : i + 2;
+    const cx = pos.getX(a) + pos.getX(b) + pos.getX(c);
+    sides[cx < 0 ? 0 : 1].push(a, b, c);
+  }
+  return sides.map((tri) => {
+    const part = geo.clone();
+    // la malla viene cuantizada (enteros normalizados): se pasa a float antes de moverla, o se recorta
+    for (const name of ["position", "normal"]) {
+      const a = part.getAttribute(name);
+      if (!a) continue;
+      const out = new Float32Array(a.count * 3);
+      for (let i = 0; i < a.count; i++) out.set([a.getX(i), a.getY(i), a.getZ(i)], i * 3);
+      part.setAttribute(name, new THREE.Float32BufferAttribute(out, 3));
+    }
+    part.setIndex(tri);
+    // la caja se mide solo con los vértices de este guante (el atributo sigue teniendo los del par)
+    const p = part.getAttribute("position");
+    const box = new THREE.Box3();
+    const v = new THREE.Vector3();
+    for (const i of tri) box.expandByPoint(v.fromBufferAttribute(p, i));
+    const center = box.getCenter(new THREE.Vector3());
+    part.translate(-center.x, -center.y, -center.z);
+    part.boundingBox = box.translate(center.negate());
+    const m = new THREE.Mesh(part, mesh.material);
+    m.castShadow = true;
+    return m;
+  }) as [THREE.Mesh, THREE.Mesh];
+}

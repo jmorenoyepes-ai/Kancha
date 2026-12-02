@@ -2,8 +2,10 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import Goal, { GOAL_H, GOAL_W } from "./Goal";
-import { Floodlight, Pitch, StudioEnv, useProductModel } from "../three/shared";
+import Goal, { GOAL_H, GOAL_W, type NetImpact } from "./Goal";
+import Stadium from "./Stadium";
+import { Pitch, StudioEnv, useProductModel } from "../three/shared";
+import { blend, loadPlayer, POSES, runPose, type PlayerRig, type Pose } from "@/three/player";
 import { useGameSession } from "./useGameSession";
 import ResultModal from "./ResultModal";
 import { GAMES } from "@/lib/games";
@@ -32,71 +34,109 @@ type GameState = {
 const zoneOf = (x: number, y: number) => (x < -1.2 ? 0 : x > 1.2 ? 2 : 1) + (y > 1.2 ? 3 : 0);
 const zoneCenter = (z: number): [number, number] => [[-2.6, 0, 2.6][z % 3], z >= 3 ? 1.8 : 0.6];
 
+type Fx = { cheer: React.MutableRefObject<number>; shake: React.MutableRefObject<number>; impact: React.MutableRefObject<NetImpact | null> };
+
+const KEEPER_KIT = { shirt: "#e8622c", sleeves: "#111614", shorts: "#111614", socks: "#e8622c", boots: "#111614", accent: "#d7ff3a" };
+const KEEPER_GLOVES = { palm: "#e9e4d8", back: "#d7ff3a", accent: "#111614" };
+
+/** Arquero real con esqueleto: se balancea listo, se lanza hacia donde decidió la IA y reacciona al resultado */
 function Keeper({ gs }: { gs: React.MutableRefObject<GameState> }) {
   const root = useRef<THREE.Group>(null);
   const body = useRef<THREE.Group>(null);
-  const jersey = useMemo(() => new THREE.MeshStandardMaterial({ color: "#e8622c", roughness: 0.7 }), []);
-  const skin = useMemo(() => new THREE.MeshStandardMaterial({ color: "#8a5a3c", roughness: 0.8 }), []);
-  const glove = useMemo(() => new THREE.MeshStandardMaterial({ color: "#d7ff3a", roughness: 0.6 }), []);
-  const dark = useMemo(() => new THREE.MeshStandardMaterial({ color: "#111614", roughness: 0.8 }), []);
-  useFrame((state) => {
-    const k = gs.current.keeper;
+  const [rig, setRig] = useState<PlayerRig | null>(null);
+  const resultT = useRef(0);
+  const standUp = useRef(0);
+  useEffect(() => {
+    let alive = true;
+    loadPlayer(KEEPER_KIT, { gloves: KEEPER_GLOVES }).then((r) => {
+      if (!alive) return;
+      r.object.traverse((o) => ((o as THREE.Mesh).isMesh && ((o as THREE.Mesh).castShadow = true)));
+      r.apply(POSES.ready);
+      setRig(r);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  useFrame((state, dt) => {
+    const g = gs.current;
+    const k = g.keeper;
     if (!root.current || !body.current) return;
+    const t = state.clock.elapsedTime;
     root.current.position.set(k.x, 0, KEEPER_Z);
-    // inclinación del lanzamiento
-    const lean = THREE.MathUtils.clamp(-k.x * 0.32, -1.25, 1.25) * k.dive;
-    body.current.rotation.z = lean;
-    body.current.position.y = Math.max(0, (k.y - 1) * 0.6) * k.dive + (gs.current.phase === "aim" ? Math.abs(Math.sin(state.clock.elapsedTime * 3)) * 0.04 : 0);
     // en reposo se balancea de lado a lado
-    if (gs.current.phase === "aim" || gs.current.phase === "charge") root.current.position.x = Math.sin(state.clock.elapsedTime * 1.6) * 0.35;
+    if (g.phase === "aim" || g.phase === "charge") root.current.position.x = Math.sin(t * 1.6) * 0.35;
+    resultT.current = g.phase === "result" ? resultT.current + dt : 0;
+    // después del resultado se levanta (o se queda un momento en el piso si le hicieron gol)
+    const getUp = g.phase === "result" ? THREE.MathUtils.smoothstep(resultT.current, g.outcome === "gol" ? 0.55 : 0.3, g.outcome === "gol" ? 1.1 : 0.75) : 0;
+    standUp.current = THREE.MathUtils.damp(standUp.current, getUp, 10, dt);
+    const lean = THREE.MathUtils.clamp(-k.x * 0.32, -1.25, 1.25) * k.dive * (1 - standUp.current);
+    body.current.rotation.z = lean;
+    const jump = g.phase === "result" && g.outcome === "atajada" ? Math.max(0, Math.sin(resultT.current * 7)) * 0.12 * standUp.current : 0;
+    body.current.position.y = Math.max(0, (k.y - 1) * 0.6) * k.dive * (1 - standUp.current) + jump;
+    if (!rig) return;
+    let pose: Pose;
+    if (g.phase === "aim" || g.phase === "charge") {
+      // listo: rebota sobre las puntas y mueve los pies al ritmo del balanceo
+      const bob = Math.sin(t * 6) * 0.5 + 0.5;
+      pose = blend([POSES.ready, 1], [runPose(t * 3.2, 0.18), 1], [{ drop: 0.03 * bob }, 1]);
+    } else if (g.phase === "flight") {
+      pose = blend([POSES.ready, 1 - k.dive], [POSES.dive, k.dive]);
+    } else {
+      const react = g.outcome === "atajada" ? POSES.celebrate : g.outcome === "gol" ? POSES.dismay : POSES.idle;
+      pose = blend([POSES.dive, 1 - standUp.current], [react, standUp.current]);
+    }
+    rig.apply(pose, dt, g.phase === "flight" ? 16 : 9);
   });
   return (
-    <group ref={root}>
-      <group ref={body}>
-        <mesh position={[0, 1.25, 0]} material={jersey} castShadow>
-          <capsuleGeometry args={[0.24, 0.55, 6, 12]} />
-        </mesh>
-        <mesh position={[0, 1.82, 0]} material={skin} castShadow>
-          <sphereGeometry args={[0.15, 16, 16]} />
-        </mesh>
-        <mesh position={[-0.13, 0.5, 0]} material={dark} castShadow>
-          <capsuleGeometry args={[0.1, 0.6, 4, 8]} />
-        </mesh>
-        <mesh position={[0.13, 0.5, 0]} material={dark} castShadow>
-          <capsuleGeometry args={[0.1, 0.6, 4, 8]} />
-        </mesh>
-        {[-1, 1].map((s) => (
-          <group key={s} position={[s * 0.36, 1.5, 0]} rotation-z={s * 2.3}>
-            <mesh position={[0, 0.32, 0]} material={jersey} castShadow>
-              <capsuleGeometry args={[0.07, 0.5, 4, 8]} />
-            </mesh>
-            <mesh position={[0, 0.66, 0]} material={glove} castShadow>
-              <sphereGeometry args={[0.11, 12, 12]} />
-            </mesh>
-          </group>
-        ))}
-      </group>
+    <group ref={root} rotation-y={0}>
+      <group ref={body}>{rig && <primitive object={rig.object} />}</group>
     </group>
   );
 }
 
-function Ball({ gs }: { gs: React.MutableRefObject<GameState> }) {
+function Ball({ gs, fx }: { gs: React.MutableRefObject<GameState>; fx: Fx }) {
   const obj = useProductModel("ball", { kind: "soccer", primary: "#d7ff3a", secondary: "#111614", seam: "#9cba1f" }, 0.22);
   const ref = useRef<THREE.Group>(null);
-  useFrame(() => {
+  const prev = useRef(new THREE.Vector3().copy(SPOT));
+  const p = useMemo(() => new THREE.Vector3(), []);
+  const axis = useMemo(() => new THREE.Vector3(), []);
+  const q = useMemo(() => new THREE.Quaternion(), []);
+  const into = useRef(0);
+  useFrame((state, dt) => {
     if (!ref.current) return;
-    const s = gs.current.shot;
-    if (!s || gs.current.phase === "aim" || gs.current.phase === "charge") {
+    const g = gs.current;
+    const s = g.shot;
+    if (!s || g.phase === "aim" || g.phase === "charge") {
       ref.current.position.copy(SPOT);
+      prev.current.copy(SPOT);
+      into.current = 0;
       return;
     }
     const t = Math.min(1, s.t / s.T);
-    const p = new THREE.Vector3().lerpVectors(s.from, s.to, t);
+    p.lerpVectors(s.from, s.to, t);
     p.x += Math.sin(t * Math.PI) * s.curve;
     p.y += Math.sin(t * Math.PI) * 0.35 * (1 - t * 0.6);
+    // gol: el balón sigue hasta el fondo de la red y la infla
+    if (g.phase === "result" && g.outcome === "gol") {
+      if (into.current === 0) {
+        fx.impact.current = { x: s.to.x, y: Math.min(s.to.y, GOAL_H * 0.8), time: state.clock.elapsedTime, strength: 0.8 + (1.05 - s.T) };
+        fx.shake.current = 0.18;
+      }
+      into.current = Math.min(1, into.current + dt * 3);
+      const e = 1 - (1 - into.current) ** 3;
+      p.z -= e * 1.55;
+      p.y = THREE.MathUtils.lerp(p.y, Math.max(0.11, p.y * 0.45), e);
+    }
+    // gira según la distancia recorrida (rueda de verdad, no da vueltas fijas)
+    const d = p.distanceTo(prev.current);
+    if (d > 1e-5) {
+      axis.subVectors(p, prev.current).cross(THREE.Object3D.DEFAULT_UP).normalize().negate();
+      q.setFromAxisAngle(axis, d / 0.11 + s.curve * 0.02);
+      ref.current.quaternion.premultiply(q);
+    }
+    prev.current.copy(p);
     ref.current.position.copy(p);
-    ref.current.rotation.x -= 0.4;
-    ref.current.rotation.y += s.curve * 0.1;
   });
   if (!obj) return null;
   return (
@@ -104,6 +144,19 @@ function Ball({ gs }: { gs: React.MutableRefObject<GameState> }) {
       <primitive object={obj} />
     </group>
   );
+}
+
+/** Temblor de cámara corto (gol, palo) */
+function CameraShake({ shake }: { shake: React.MutableRefObject<number> }) {
+  const { camera } = useThree();
+  const base = useMemo(() => camera.position.clone(), [camera]);
+  useFrame((state, dt) => {
+    const a = shake.current;
+    shake.current = Math.max(0, a - dt * 0.6);
+    const t = state.clock.elapsedTime;
+    camera.position.set(base.x + Math.sin(t * 61) * a * 0.25, base.y + Math.sin(t * 47) * a * 0.18, base.z);
+  });
+  return null;
 }
 
 function AimMarker({ gs }: { gs: React.MutableRefObject<GameState> }) {
@@ -201,6 +254,7 @@ export default function Penalties() {
   });
   const [ui, setUi] = useState({ streak: 0, best: 0, message: "", power: 0, phase: "aim" as Phase, shots: 0 });
   const [modal, setModal] = useState(false);
+  const fx: Fx = { cheer: useRef(0), shake: useRef(0), impact: useRef<NetImpact | null>(null) };
   const powerBar = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -269,9 +323,11 @@ export default function Penalties() {
     if (o === "gol") {
       g.streak++;
       g.best = Math.max(g.best, g.streak);
+      fx.cheer.current = 1;
       sfx.roar(0.8 + g.streak * 0.08);
     } else {
       g.streak = 0;
+      if (o === "palo") fx.shake.current = 0.12;
       sfx.groan();
     }
     setUi((u) => ({ ...u, streak: g.streak, best: g.best, message: msg, phase: "result", shots: u.shots + 1 }));
@@ -309,17 +365,27 @@ export default function Penalties() {
   return (
     <div className="relative h-svh select-none overflow-hidden bg-night" onPointerDown={down} onPointerUp={up} style={{ touchAction: "none" }}>
       <Canvas shadows="percentage" dpr={[1, 1.75]} camera={{ position: [0, 1.7, 15.5], fov: 38 }} gl={{ toneMapping: THREE.ACESFilmicToneMapping }} onCreated={({ camera }) => camera.lookAt(0, 1.1, 0)}>
-        <color attach="background" args={["#07100b"]} />
-        <fog attach="fog" args={["#07100b", 18, 40]} />
-        <StudioEnv intensity={0.3} />
-        <ambientLight intensity={0.25} />
-        <directionalLight position={[5, 10, 12]} intensity={2.4} castShadow shadow-mapSize={[1024, 1024]} />
-        <Floodlight position={[-12, 9, -6]} target={[0, 0, 5]} />
-        <Floodlight position={[12, 9, -6]} target={[0, 0, 5]} />
-        <Pitch y={0} />
-        <Goal />
+        <color attach="background" args={["#050a07"]} />
+        <fog attach="fog" args={["#050a07", 22, 52]} />
+        <StudioEnv intensity={0.35} />
+        <hemisphereLight args={["#bcd3ff", "#0d2414", 0.35]} />
+        <directionalLight position={[4, 12, 14]} intensity={1.2} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-8} shadow-camera-right={8} shadow-camera-top={6} shadow-camera-bottom={-2} />
+        <Stadium
+          back={-15}
+          side={20}
+          cheer={fx.cheer}
+          towers={[
+            { position: [-17, 15, -6], target: [0, 0, 3] },
+            { position: [17, 15, -6], target: [0, 0, 3] },
+            { position: [-18, 15, 24], target: [0, 0.5, 1] },
+            { position: [18, 15, 24], target: [0, 0.5, 1] },
+          ]}
+        />
+        <Pitch y={0} box={{ z: 0, dir: 1 }} />
+        <Goal impact={fx.impact} />
         <Keeper gs={gs} />
-        <Ball gs={gs} />
+        <Ball gs={gs} fx={fx} />
+        <CameraShake shake={fx.shake} />
         <AimMarker gs={gs} />
         <Logic gs={gs} onOutcome={onOutcome} />
       </Canvas>

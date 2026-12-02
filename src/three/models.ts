@@ -461,13 +461,12 @@ export function disposeObject(obj: THREE.Object3D) {
  * Versión asíncrona: usa modelos reales (.glb) cuando existen y, si fallan, cae al modelo procedural.
  */
 export async function buildModelAsync(spec: ModelSpec): Promise<THREE.Group> {
-  const { usesRealBoot, buildRealBoot } = await import("./gltf");
-  if (usesRealBoot(spec.model, spec.config)) {
-    try {
-      return await buildRealBoot(spec.config as BootConfig);
-    } catch (e) {
-      console.warn("[KANCHA] No se pudo cargar el guayo real, uso el procedural", e);
-    }
+  const { buildRealModel } = await import("./gltf");
+  try {
+    const real = await buildRealModel(spec.model, spec.config);
+    if (real) return real;
+  } catch (e) {
+    console.warn(`[KANCHA] No se pudo cargar el modelo real de ${spec.model}, uso el procedural`, e);
   }
   return buildModel(spec);
 }

@@ -57,8 +57,8 @@ export function ProductMesh({ model, config, size = 2, rotation }: { model: stri
   );
 }
 
-/** Césped con franjas y líneas de cal */
-export function Pitch({ y = -1.6 }: { y?: number }) {
+/** Césped con franjas y líneas de cal. Con `box` dibuja el área de un arco (z de la línea de gol y hacia dónde va la cancha) */
+export function Pitch({ y = -1.6, box }: { y?: number; box?: { z: number; dir: 1 | -1 } }) {
   const tex = useMemo(() => {
     const c = document.createElement("canvas");
     c.width = 1024;
@@ -79,6 +79,33 @@ export function Pitch({ y = -1.6 }: { y?: number }) {
     ctx.putImageData(img, 0, 0);
     ctx.strokeStyle = "rgba(242,232,213,0.75)";
     ctx.lineWidth = 6;
+    if (box) {
+      // 1024 px = 40 m; el plano va de z = -24 (arriba del lienzo) a z = 16
+      const M = 1024 / 40;
+      const X = (x: number) => (x + 20) * M;
+      const Z = (z: number) => (box.z + z * box.dir + 24) * M;
+      ctx.lineWidth = 0.12 * M;
+      ctx.beginPath();
+      ctx.moveTo(0, Z(0));
+      ctx.lineTo(1024, Z(0));
+      ctx.stroke();
+      ctx.strokeRect(X(-9.16), Math.min(Z(0), Z(5.5)), 18.32 * M, 5.5 * M); // área chica
+      ctx.strokeRect(X(-20.16), Math.min(Z(0), Z(16.5)), 40.32 * M, 16.5 * M); // área grande
+      ctx.fillStyle = "rgba(242,232,213,0.8)";
+      ctx.beginPath();
+      ctx.arc(X(0), Z(11), 0.2 * M, 0, Math.PI * 2);
+      ctx.fill();
+      // medialuna: la parte del círculo de 9,15 m que queda fuera del área
+      const a = Math.acos(5.5 / 9.15);
+      const mid = box.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+      ctx.beginPath();
+      ctx.arc(X(0), Z(11), 9.15 * M, mid - a, mid + a);
+      ctx.stroke();
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 8;
+      return t;
+    }
     ctx.strokeRect(80, 80, 864, 864);
     ctx.beginPath();
     ctx.moveTo(80, 512);
@@ -95,7 +122,8 @@ export function Pitch({ y = -1.6 }: { y?: number }) {
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;
     return t;
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [box?.z, box?.dir]);
   return (
     <mesh rotation-x={-Math.PI / 2} position={[0, y, -4]} receiveShadow>
       <planeGeometry args={[40, 40]} />
