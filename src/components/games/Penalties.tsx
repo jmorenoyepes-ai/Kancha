@@ -10,7 +10,7 @@ import { Pitch, StudioEnv, useProductModel } from "../three/shared";
 import { blend, loadPlayer, POSES, runPose, type PlayerRig, type Pose } from "@/three/player";
 import { useGameSession } from "./useGameSession";
 import ResultModal from "./ResultModal";
-import { GAMES } from "@/lib/games";
+import { GAMES, penaltyKeeper } from "@/lib/games";
 import { sfx } from "@/lib/sound";
 
 const RULES = GAMES.penaltis;
@@ -221,7 +221,7 @@ function Logic({ gs, fx, onOutcome }: { gs: React.MutableRefObject<GameState>; f
       // cruce de la línea del arquero
       if (t >= (11 - KEEPER_Z) / 11 && !g.outcome) {
         const bx = s.to.x, by = s.to.y;
-        const reach = 0.78 + Math.min(g.streak, 6) * 0.04;
+        const reach = penaltyKeeper(g.streak, 0).reach;
         const handY = 1.2 + (k.y - 1) * 0.9 * k.dive;
         const dist = Math.hypot(bx - k.x, by - handY);
         const insideX = Math.abs(bx) < GOAL_W / 2 - 0.05;
@@ -297,7 +297,8 @@ export default function Penalties() {
     const p = g.power;
     const streak = g.streak;
     // imprecisión: más potencia = más rápido pero menos control
-    const spread = 0.18 + p * 0.25 + streak * 0.02;
+    const diff = penaltyKeeper(streak, p);
+    const spread = diff.spread;
     const to = new THREE.Vector3(g.aim.x + (Math.random() - 0.5) * spread * 2, g.aim.y + (Math.random() - 0.5) * spread + (p > 0.88 ? (p - 0.88) * 9 : 0), 0);
     const T = THREE.MathUtils.lerp(1.05, 0.48, p);
     const curve = (Math.random() - 0.5) * 0.6;
@@ -306,7 +307,7 @@ export default function Penalties() {
 
     // IA del arquero: lee el tiro o adivina según tu historial
     const zone = zoneOf(to.x, to.y);
-    const read = Math.min(0.32 + streak * 0.09 + (1 - p) * 0.2, 0.82);
+    const read = diff.read;
     let tx: number, ty: number;
     if (Math.random() < read) {
       tx = to.x;
@@ -325,7 +326,7 @@ export default function Penalties() {
       [tx, ty] = zoneCenter(pick);
     }
     g.history[zone] += 1.5;
-    g.keeper = { ...g.keeper, tx, ty, speed: 6.4 + streak * 0.7, delay: Math.max(0.06, 0.22 - streak * 0.03), dive: 0 };
+    g.keeper = { ...g.keeper, tx, ty, speed: diff.speed, delay: diff.delay, dive: 0 };
     g.phase = "flight";
     // pasto y tierra que salta del punto penal
     fx.burst.current?.fire(SPOT.x, 0.05, SPOT.z, { colors: ["#3f8a43", "#5fae4f", "#2d6b33", "#b9a27a"], count: 34, speed: 1.4, up: 1.9, gravity: 7, life: 0.8, size: 0.085 });

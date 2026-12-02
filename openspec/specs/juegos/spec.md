@@ -4,6 +4,7 @@
 
 ### Requirement: Racha de penaltis
 El jugador SHALL apuntar con ratón o dedo, mantener para cargar (la barra sube y baja) y soltar; un arquero que aprende de sus tiros previos se lanza. 5 goles seguidos = cupón del 10 %.
+La dificultad del arquero SHALL salir de `penaltyKeeper()` (`src/lib/games.ts`), compartida con la app móvil y calibrada para que tiros perfectos ganen ~1 de cada 18 rachas.
 
 ### Requirement: El muro
 El jugador SHALL mover los guantes para atajar remates con curva y bote que aceleran; 15 atajadas antes de 3 goles = cupón del 12 %.

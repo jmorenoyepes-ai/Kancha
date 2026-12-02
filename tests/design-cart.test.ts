@@ -65,3 +65,14 @@ describe("tarjeta (validación compartida cliente/servidor)", () => {
     expect(Object.keys(validateCard({ number: "4242 4242 4242 4242", holder: "Juan Pérez", exp: "12/29", cvc: "123" }, now))).toHaveLength(0);
   });
 });
+
+import { penaltyKeeper } from "@/lib/games";
+describe("dificultad de penaltis", () => {
+  it("el arquero mejora con la racha pero con topes alcanzables", () => {
+    const a = penaltyKeeper(0, 0.85), b = penaltyKeeper(4, 0.85);
+    expect(b.speed).toBeGreaterThan(a.speed);
+    expect(b.read).toBeLessThanOrEqual(0.6);
+    expect(b.delay).toBeGreaterThanOrEqual(0.14);
+    expect(penaltyKeeper(20, 0).reach).toBeCloseTo(0.9);
+  });
+});
