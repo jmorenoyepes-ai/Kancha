@@ -241,7 +241,8 @@ export function jerseyBack(ctx: CanvasRenderingContext2D, S: number, cfg: Jersey
   if (trims) paintTrims(ctx, S, cfg, true);
   const t = toC(S);
   const ink = inkFor(cfg);
-  const fam = fontFamily("--font-display");
+  const style = cfg.numberStyle ?? "modern";
+  const fam = style === "classic" ? fontFamily("--font-serif") : fontFamily("--font-display");
   const name = (cfg.name ?? "").toUpperCase().slice(0, 14);
   const number = (cfg.number ?? "").slice(0, 2);
   ctx.fillStyle = ink;
@@ -252,7 +253,7 @@ export function jerseyBack(ctx: CanvasRenderingContext2D, S: number, cfg: Jersey
     const c = t([0, -0.35]);
     const R = S * 0.52;
     const size = S * (name.length > 10 ? 0.06 : 0.075);
-    ctx.font = `800 ${size}px ${fam}`;
+    ctx.font = style === "classic" ? `italic 400 ${size * 1.15}px ${fam}` : `800 ${size}px ${fam}`;
     const spacing = size * 0.06;
     const widths = [...name].map((ch) => ctx.measureText(ch).width + spacing);
     const total = widths.reduce((a, b) => a + b, 0);
@@ -270,10 +271,22 @@ export function jerseyBack(ctx: CanvasRenderingContext2D, S: number, cfg: Jersey
   }
   if (number) {
     const np = t([0, 0.02]);
-    ctx.font = `900 ${S * 0.36}px ${fam}`;
-    if (cfg.retro) {
+    if (style === "classic") {
+      // número clásico: serifa itálica, como las camisetas de los 70
+      ctx.font = `italic 400 ${S * 0.42}px ${fam}`;
+      ctx.fillText(number, np[0], np[1]);
+    } else if (style === "outline") {
+      // número hueco: solo el contorno del color de impresión
+      ctx.font = `900 ${S * 0.36}px ${fam}`;
+      ctx.lineJoin = "round";
+      ctx.lineWidth = S * 0.014;
+      ctx.strokeStyle = ink;
+      ctx.strokeText(number, np[0], np[1]);
+    } else if (cfg.retro) {
+      ctx.font = `900 ${S * 0.36}px ${fam}`;
       ctx.fillText(number, np[0], np[1]);
     } else {
+      ctx.font = `900 ${S * 0.36}px ${fam}`;
       ctx.lineWidth = S * 0.012;
       ctx.strokeStyle = shade(cfg.base, -0.25);
       ctx.strokeText(number, np[0] + S * 0.008, np[1] + S * 0.008);

@@ -1,6 +1,8 @@
 "use client";
+import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
+import { postJSON } from "@/lib/request";
 import { toast } from "sonner";
 import type { JerseyConfig, JerseyPattern } from "@/three/types";
 import { formatCOP } from "@/lib/format";
@@ -29,6 +31,8 @@ export default function TeamBuilder({ user }: { user: { name: string; email: str
   const [pattern, setPattern] = useState<JerseyPattern | null>(null);
   const [printColor, setPrintColor] = useState<string | null>(null);
   const [collar, setCollar] = useState<JerseyConfig["collar"]>("v");
+  const [sleeves, setSleeves] = useState<NonNullable<JerseyConfig["sleeves"]>>("short");
+  const [numberStyle, setNumberStyle] = useState<NonNullable<JerseyConfig["numberStyle"]>>("modern");
   const [team, setTeam] = useState("");
   const [players, setPlayers] = useState<Player[]>(seed);
   const [shorts, setShorts] = useState(true);
@@ -44,12 +48,14 @@ export default function TeamBuilder({ user }: { user: { name: string; email: str
     return {
       ...(KITS[kit].cfg as JerseyConfig),
       collar,
+      sleeves,
+      numberStyle,
       ...(printColor ? { printColor } : {}),
       ...(pattern ? { pattern } : {}),
       name: p?.name || undefined,
       number: p?.number || undefined,
     };
-  }, [kit, pattern, players, preview, printColor, collar]);
+  }, [kit, pattern, players, preview, printColor, collar, sleeves, numberStyle]);
 
   const { tier, unit, total } = teamPrice(players.length, shorts, socks);
   const next = TEAM_TIERS.find((t) => t.min > players.length);
@@ -82,16 +88,12 @@ export default function TeamBuilder({ user }: { user: { name: string; email: str
       return;
     }
     setSending(true);
-    const r = await fetch("/api/team-order", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ teamName: team, ...contact, design: { ...KITS[kit].cfg, pattern: pattern ?? KITS[kit].cfg.pattern, collar, ...(printColor ? { printColor } : {}), kit: KITS[kit].name }, withShorts: shorts, withSocks: socks, players }),
-    });
-    const d = await r.json();
+    const r = await postJSON<{ number: string; total: number }>("/api/team-order", { teamName: team, ...contact, design: { ...KITS[kit].cfg, pattern: pattern ?? KITS[kit].cfg.pattern, collar, sleeves, numberStyle, ...(printColor ? { printColor } : {}), kit: KITS[kit].name }, withShorts: shorts, withSocks: socks, players });
+    const d = r.data;
     setSending(false);
     if (!r.ok) {
       setErrors(d.fields ?? {});
-      toast.error(d.error);
+      toast.error(d.error ?? "No se pudo enviar el pedido.");
       return;
     }
     setDone(d);
@@ -170,6 +172,33 @@ export default function TeamBuilder({ user }: { user: { name: string; email: str
             </div>
           </div>
           <div>
+            <p className="label mb-3">Mangas</p>
+            <div className="flex flex-wrap gap-2">
+              {([["short", "Cortas"], ["long", "Largas"]] as const).map(([id, l]) => (
+                <button type="button" key={id} className="chip" data-on={sleeves === id} aria-pressed={sleeves === id} onClick={() => setSleeves(id)}>
+                  {l}
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 text-sm text-chalk-2">El cuello y el largo de manga no cambian en la vista 3D; se fabrican como los elijas.</p>
+          </div>
+          <div>
+            <p className="label mb-3">Estilo de nombres y números</p>
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  ["modern", "Moderno"],
+                  ["classic", "Clásico"],
+                  ["outline", "Contorno"],
+                ] as const
+              ).map(([id, l]) => (
+                <button type="button" key={id} className="chip" data-on={numberStyle === id} aria-pressed={numberStyle === id} onClick={() => setNumberStyle(id)}>
+                  {l}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
             <p className="label mb-3">Color de nombres y números</p>
             <div className="grid grid-cols-8 gap-2" role="radiogroup" aria-label="Color de nombres y números">
               {PRINT_COLORS.map((col) => (
@@ -215,7 +244,11 @@ export default function TeamBuilder({ user }: { user: { name: string; email: str
             </details>
           </div>
           {errors.players && <p className="field-error mt-2">{errors.players}</p>}
-          <div className="mt-5 overflow-x-auto rounded-2xl border border-line">
+          <p className="mt-4 text-sm text-chalk-2">
+            ¿Dudas con las tallas? Revisa la{" "}
+            <Link href="/ayuda/tallas" target="_blank" className="link text-chalk">guía de tallas</Link> antes de enviar la lista.
+          </p>
+          <div className="mt-3 overflow-x-auto rounded-2xl border border-line">
             <table className="w-full min-w-[520px] text-sm">
               <thead className="bg-night-2 text-left text-chalk-2">
                 <tr>

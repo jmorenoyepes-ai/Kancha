@@ -154,6 +154,7 @@ function DesignChips({ custom }: { custom: unknown }) {
       {d?.pattern && <span>Patrón: {PATTERN_LABEL[d.pattern]}</span>}
       {d?.collar && <span>Cuello: {{ v: "en V", round: "redondo", polo: "polo" }[d.collar]}</span>}
       {d?.sleeves === "long" && <span>Manga larga</span>}
+      {d?.numberStyle && d.numberStyle !== "modern" && <span>Números: {{ classic: "clásicos", outline: "con contorno" }[d.numberStyle as "classic" | "outline"]}</span>}
       {d?.retro && <span>Retro</span>}
       {swatch(d?.base, "Principal")}
       {swatch(d?.secondary, "Patrón")}

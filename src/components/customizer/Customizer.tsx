@@ -1,5 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -156,6 +157,22 @@ export default function Customizer({ product, sizes }: { product: { id: string; 
               </button>
             </div>
 
+            <Group title="Estilo de nombre y número">
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    ["modern", "Moderno"],
+                    ["classic", "Clásico"],
+                    ["outline", "Contorno"],
+                  ] as const
+                ).map(([id, l]) => (
+                  <button type="button" key={id} className="chip" data-on={(cfg.numberStyle ?? "modern") === id} aria-pressed={(cfg.numberStyle ?? "modern") === id} onClick={() => { set("numberStyle", id); setView("back"); }}>
+                    {l}
+                  </button>
+                ))}
+              </div>
+            </Group>
+
             <Group title="Patrón">
               <div className="flex flex-wrap gap-2">
                 {PATTERNS.map((p) => (
@@ -197,6 +214,10 @@ export default function Customizer({ product, sizes }: { product: { id: string; 
                 </div>
               </Group>
             </div>
+            <p className="-mt-3 flex items-start gap-2 rounded-xl border border-line bg-night-2/60 px-3 py-2.5 text-sm text-chalk-2">
+              <span aria-hidden className="mt-0.5 text-gold">●</span>
+              El tipo de cuello y el largo de las mangas no cambian en la vista 3D, pero quedan en tu pedido y la camiseta se fabrica así.
+            </p>
 
             <label className="flex min-h-11 cursor-pointer items-center justify-between rounded-2xl border border-line px-4">
               <span>
@@ -237,7 +258,7 @@ export default function Customizer({ product, sizes }: { product: { id: string; 
               <p className="mt-2 text-xs text-mute">Número +{formatCOP(CUSTOM_NUMBER_FEE)}</p>
             </Group>
 
-            <Group title="Talla">
+            <Group title="Talla" aside={<Link href="/ayuda/tallas" target="_blank" className="link text-sm text-chalk-2">Guía de tallas</Link>}>
               <div className="grid grid-cols-5 gap-2">
                 {sizes.map((s) => (
                   <button
@@ -278,10 +299,13 @@ export default function Customizer({ product, sizes }: { product: { id: string; 
   );
 }
 
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
+function Group({ title, aside, children }: { title: string; aside?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div>
-      <p className="label mb-3">{title}</p>
+      <div className="mb-3 flex items-baseline justify-between gap-3">
+        <p className="label">{title}</p>
+        {aside}
+      </div>
       {children}
     </div>
   );

@@ -20,6 +20,8 @@ export type JerseyConfig = {
   number?: string;
   retro?: boolean;
   sleeves?: "short" | "long";
+  /** tipografía de nombre y número: moderna (bloque), clásica (con serifa, itálica) o con contorno (hueca) */
+  numberStyle?: "modern" | "classic" | "outline";
 };
 
 export type BootConfig = {

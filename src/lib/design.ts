@@ -11,6 +11,7 @@ export const jerseyDesignSchema = z.object({
   pattern: z.enum(["solid", "stripes", "hoops", "sash", "halves", "pinstripe", "chevron", "fade"]),
   collar: z.enum(["v", "round", "polo"]).default("v"),
   sleeves: z.enum(["short", "long"]).default("short"),
+  numberStyle: z.enum(["modern", "classic", "outline"]).default("modern"),
   retro: z.boolean().default(false),
   name: z.string().max(14).optional(),
   number: z.string().regex(/^\d{0,2}$/).optional(),
