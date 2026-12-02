@@ -1,11 +1,11 @@
 "use client";
 import Link from "next/link";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { StudioEnv, useFontsReady, useInView } from "../three/shared";
-import { buildModel, normalize } from "@/three/models";
+import { buildModelAsync, normalize } from "@/three/models";
 import type { JerseyConfig } from "@/three/types";
 import { IconArrow } from "../icons";
 
@@ -19,7 +19,16 @@ const KITS: { year: string; name: string; line: string; slug: string; cfg: Jerse
 
 function Jerseys({ index }: { index: React.MutableRefObject<number> }) {
   const ready = useFontsReady();
-  const models = useMemo(() => (ready ? KITS.map((k) => normalize(buildModel({ model: "jersey", config: k.cfg }), 2.6)) : []), [ready]);
+  // camisetas reales (kit.glb) pintadas con cada diseño; si el modelo no carga, las procedurales
+  const [models, setModels] = useState<THREE.Group[]>([]);
+  useEffect(() => {
+    if (!ready) return;
+    let alive = true;
+    Promise.all(KITS.map((k) => buildModelAsync({ model: "jersey", config: k.cfg }))).then((gs) => alive && setModels(gs.map((g) => normalize(g, 2.6))));
+    return () => {
+      alive = false;
+    };
+  }, [ready]);
   const root = useRef<THREE.Group>(null);
   const st = useRef({ shown: 0, flip: -1 });
   const { viewport } = useThree();

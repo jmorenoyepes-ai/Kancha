@@ -2,7 +2,9 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import type { BagConfig, BallConfig, BootConfig, BottleConfig, GloveConfig } from "./types";
+import type { BagConfig, BallConfig, BootConfig, BottleConfig, GloveConfig, JerseyConfig, ShortsConfig, SockConfig } from "./types";
+import { jerseyBack, jerseyFront, jerseyTrim, shortsCanvas, socksCanvas } from "./garments";
+import { canvasTexture, makeCanvas } from "./util";
 import type { ExplodePart } from "./models";
 import { shade } from "./util";
 
@@ -150,7 +152,7 @@ export const usesRealBoot = (model: string, config: unknown) => {
 };
 
 // ── Accesorios reales: balones, guantes, bolso y termo ──
-const MODEL_URL = { balls: "/models/balls.glb", glove: "/models/glove.glb", bag: "/models/bag.glb", bottle: "/models/bottle.glb" };
+const MODEL_URL = { balls: "/models/balls.glb", glove: "/models/glove.glb", bag: "/models/bag.glb", bottle: "/models/bottle.glb", kit: "/models/kit.glb" };
 
 /** Copia un nodo del modelo base (comparte geometría) dentro de un grupo nuevo */
 async function cloneNode(url: string, name?: string) {
@@ -224,6 +226,48 @@ async function buildRealBottle(cfg: BottleConfig) {
   return g;
 }
 
+// ── Uniforme real (camiseta, pantaloneta, medias): se pinta con lienzos proyectados de frente y de espalda ──
+type Painter = (ctx: CanvasRenderingContext2D, S: number) => void;
+function fabric(paint: Painter, sheen: number, roughness: number) {
+  const S = 1024;
+  const { c, ctx } = makeCanvas(S);
+  paint(ctx, S);
+  const map = canvasTexture(c);
+  map.flipY = false; // las coordenadas del .glb tienen el origen arriba
+  return new THREE.MeshPhysicalMaterial({
+    map,
+    roughness,
+    sheen: sheen * 0.5,
+    sheenRoughness: 0.7,
+    sheenColor: new THREE.Color("#d8d2c4"),
+    side: THREE.DoubleSide,
+  });
+}
+
+async function buildGarment(node: string, front: Painter, back: Painter, trim: string, o: { sheen?: number; roughness?: number } = {}) {
+  const g = await cloneNode(MODEL_URL.kit, node);
+  const sheen = o.sheen ?? 0.6, roughness = o.roughness ?? 0.75;
+  const mats = { front: fabric(front, sheen, roughness), back: fabric(back, sheen, roughness) };
+  const trimMat = new THREE.MeshPhysicalMaterial({ color: trim, roughness: 0.8, sheen: 0.3, sheenColor: new THREE.Color("#d8d2c4"), side: THREE.DoubleSide });
+  eachMesh(g, (m, mat) => {
+    m.material = mat.name === "front" ? mats.front : mat.name === "back" ? mats.back : trimMat;
+  });
+  return g;
+}
+
+const buildRealJersey = (cfg: JerseyConfig) =>
+  buildGarment(
+    "jersey",
+    (ctx, S) => jerseyFront(ctx, S, cfg, false),
+    (ctx, S) => jerseyBack(ctx, S, cfg, false),
+    jerseyTrim(cfg),
+    { sheen: cfg.retro ? 0.3 : 0.7, roughness: cfg.retro ? 0.9 : 0.7 },
+  );
+const buildRealShorts = (cfg: ShortsConfig) =>
+  buildGarment("shorts", (ctx, S) => shortsCanvas(ctx, S, cfg, false), (ctx, S) => shortsCanvas(ctx, S, cfg, true), cfg.stripe);
+const buildRealSocks = (cfg: SockConfig) =>
+  buildGarment("socks", (ctx, S) => socksCanvas(ctx, S, cfg, false), (ctx, S) => socksCanvas(ctx, S, cfg, true), cfg.stripe, { sheen: 0.4, roughness: 0.9 });
+
 /** Modelo real para un producto, o null si ese tipo sigue siendo procedural */
 export async function buildRealModel(model: string, config: unknown): Promise<THREE.Group | null> {
   if (usesRealBoot(model, config)) return buildRealBoot(config as BootConfig);
@@ -235,6 +279,9 @@ export async function buildRealModel(model: string, config: unknown): Promise<TH
     case "glove": return buildRealGlove(config as GloveConfig);
     case "bag": return buildRealBag(config as BagConfig);
     case "bottle": return buildRealBottle(config as BottleConfig);
+    case "jersey": return buildRealJersey(config as JerseyConfig);
+    case "shorts": return buildRealShorts(config as ShortsConfig);
+    case "sock": return buildRealSocks(config as SockConfig);
     default: return null;
   }
 }

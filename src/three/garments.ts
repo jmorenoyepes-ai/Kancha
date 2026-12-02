@@ -206,9 +206,10 @@ function inkFor(cfg: JerseyConfig) {
   return accentOk ? cfg.accent : contrastInk(cfg.base);
 }
 
-export function jerseyFront(ctx: CanvasRenderingContext2D, S: number, cfg: JerseyConfig) {
+/** Ribetes pintados: en la camiseta real el cuello y los puños son mallas aparte, así que se omiten (trims = false) */
+export function jerseyFront(ctx: CanvasRenderingContext2D, S: number, cfg: JerseyConfig, trims = true) {
   paintPattern(ctx, S, cfg, false);
-  paintTrims(ctx, S, cfg, false);
+  if (trims) paintTrims(ctx, S, cfg, false);
   const t = toC(S);
   const ink = inkFor(cfg);
   const crestPos = t([0.27, 0.5]);
@@ -235,9 +236,9 @@ export function jerseyFront(ctx: CanvasRenderingContext2D, S: number, cfg: Jerse
   knit(ctx, S, 9);
 }
 
-export function jerseyBack(ctx: CanvasRenderingContext2D, S: number, cfg: JerseyConfig) {
+export function jerseyBack(ctx: CanvasRenderingContext2D, S: number, cfg: JerseyConfig, trims = true) {
   paintPattern(ctx, S, cfg, true);
-  paintTrims(ctx, S, cfg, true);
+  if (trims) paintTrims(ctx, S, cfg, true);
   const t = toC(S);
   const ink = inkFor(cfg);
   const fam = fontFamily("--font-display");
@@ -298,6 +299,61 @@ export function buildJersey(cfg: JerseyConfig) {
     sheen: cfg.retro ? 0.3 : 0.7,
     roughness: cfg.retro ? 0.9 : 0.7,
   });
+}
+
+/** Color de cuello y puños (el mismo que usan los ribetes pintados) */
+export const jerseyTrim = (cfg: JerseyConfig) => (cfg.retro ? cfg.secondary : cfg.accent);
+
+// ── Lienzos para las prendas reales (public/models/kit.glb) ──
+// Cada prenda se proyecta de frente sobre el lienzo; ver scripts/models/build-kit.mjs para el encuadre.
+
+/** Pantaloneta real: cintura arriba (y≈0.7), ruedo abajo (y≈-0.7), costados en x≈±0.57 */
+export function shortsCanvas(ctx: CanvasRenderingContext2D, S: number, cfg: ShortsConfig, back: boolean) {
+  const t = toC(S);
+  ctx.fillStyle = cfg.base;
+  ctx.fillRect(0, 0, S, S);
+  // franjas laterales
+  ctx.fillStyle = cfg.stripe;
+  for (const sx of [1, -1]) {
+    // franja simétrica pegada al costado (de |x| = 0.47 a 0.55)
+    const a = t([0.47 * sx, 0.62]), b = t([0.55 * sx, -0.75]);
+    ctx.fillRect(Math.min(a[0], b[0]), a[1], Math.abs(b[0] - a[0]), b[1] - a[1]);
+  }
+  // ribete del ruedo
+  const hem = t([0, -0.62]);
+  ctx.fillRect(0, hem[1], S, S * 0.012);
+  if (!back) {
+    const c = t([-0.27, -0.38]);
+    drawCrest(ctx, c[0], c[1], S * 0.04, cfg.stripe, "transparent");
+  } else if (cfg.number) {
+    const c = t([0.27, -0.38]);
+    ctx.fillStyle = cfg.stripe;
+    ctx.font = `900 ${S * 0.09}px ${fontFamily("--font-display")}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(cfg.number, c[0], c[1]);
+  }
+  knit(ctx, S, 8);
+}
+
+/** Media real: puño arriba (y≈0.92), pie abajo (y≈-0.92); cada media centrada en x = 0 */
+export function socksCanvas(ctx: CanvasRenderingContext2D, S: number, cfg: SockConfig, back: boolean) {
+  const t = toC(S);
+  ctx.fillStyle = cfg.base;
+  ctx.fillRect(0, 0, S, S);
+  ctx.fillStyle = cfg.stripe;
+  const s1 = t([0, 0.74]);
+  ctx.fillRect(0, s1[1], S, S * 0.03);
+  ctx.fillRect(0, s1[1] + S * 0.05, S, S * 0.03);
+  // pie reforzado
+  ctx.fillStyle = shade(cfg.base, -0.07);
+  const foot = t([0, -0.66]);
+  ctx.fillRect(0, foot[1], S, S);
+  if (!back) {
+    const c = t([0, 0.42]);
+    drawCrest(ctx, c[0], c[1], S * 0.04, cfg.stripe, "transparent");
+  }
+  knit(ctx, S, 12);
 }
 
 // ───────────────────────── SHORT ─────────────────────────
