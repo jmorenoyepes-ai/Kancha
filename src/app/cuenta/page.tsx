@@ -41,6 +41,9 @@ export default async function Account() {
               Panel de administración
             </Link>
           )}
+          <Link href="/cuenta/configuracion" className="btn btn-ghost">
+            Configuración
+          </Link>
           <LogoutButton />
         </div>
       </div>

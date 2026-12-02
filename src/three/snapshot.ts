@@ -44,7 +44,7 @@ function setup() {
 }
 
 // ── caché persistente en IndexedDB: cada render se hace una sola vez por navegador ──
-const DB_VERSION_KEY = "kancha-renders-v3";
+const DB_VERSION_KEY = "kancha-renders-v4";
 let dbp: Promise<IDBDatabase | null> | null = null;
 function db() {
   if (!dbp)

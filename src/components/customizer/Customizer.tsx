@@ -53,18 +53,21 @@ export default function Customizer({ product, sizes }: { product: { id: string; 
   const [size, setSize] = useState<string | null>(null);
   const [sizeErr, setSizeErr] = useState(false);
 
-  // carga el diseño desde el enlace o desde el último guardado
+  // carga el diseño desde el enlace o desde el último guardado.
+  // Solo se guarda después de cargar: así el diseño por defecto nunca pisa el guardado.
+  const [hydrated, setHydrated] = useState(false);
   useEffect(() => {
     const fromUrl = sp.get("d") && decode(sp.get("d")!);
     const saved = localStorage.getItem("kancha-design");
     const fromLs = saved ? decode(saved) : null;
     if (fromUrl) setCfg(fromUrl);
     else if (fromLs) setCfg(fromLs);
+    setHydrated(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
-    localStorage.setItem("kancha-design", encode(cfg));
-  }, [cfg]);
+    if (hydrated) localStorage.setItem("kancha-design", encode(cfg));
+  }, [cfg, hydrated]);
 
   const set = <K extends keyof JerseyConfig>(k: K, v: JerseyConfig[K]) => {
     setCfg((c) => ({ ...c, [k]: v }));
@@ -145,7 +148,13 @@ export default function Customizer({ product, sizes }: { product: { id: string; 
 
             <Swatches title="Color principal" value={cfg.base} onChange={(v) => set("base", v)} />
             <Swatches title="Color del patrón" value={cfg.secondary} onChange={(v) => set("secondary", v)} />
-            <Swatches title="Detalles y números" value={cfg.accent} onChange={(v) => set("accent", v)} />
+            <Swatches title="Cuello y puños" value={cfg.accent} onChange={(v) => set("accent", v)} />
+            <div>
+              <Swatches title="Nombre, número y escudo" value={cfg.printColor ?? ""} onChange={(v) => { set("printColor", v); setView("back"); }} />
+              <button type="button" className="link mt-2 text-xs text-chalk-2" onClick={() => set("printColor", undefined)} aria-pressed={!cfg.printColor}>
+                {cfg.printColor ? "Volver al color automático" : "Automático: elegimos el color más legible"}
+              </button>
+            </div>
 
             <Group title="Patrón">
               <div className="flex flex-wrap gap-2">

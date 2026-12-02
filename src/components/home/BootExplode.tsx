@@ -55,23 +55,32 @@ function Boot({
     }
     // leyenda: cada etiqueta sigue la altura en pantalla de su pieza; la línea llega hasta el borde derecho de la pieza
     const op = THREE.MathUtils.smoothstep(e, 0.6, 0.95);
-    parts.forEach((part, i) => {
-      const el = labels.current[i];
-      if (!el) return;
+    // 1) posición en pantalla de cada pieza
+    const spots = parts.map((part, i) => {
       box.setFromObject(part.object);
       box.getCenter(v);
       v.x = box.max.x;
       v.project(camera);
-      const x = (v.x * 0.5 + 0.5) * size.width;
-      const y = (-v.y * 0.5 + 0.5) * size.height;
+      return { i, x: (v.x * 0.5 + 0.5) * size.width, y: (-v.y * 0.5 + 0.5) * size.height };
+    });
+    // 2) carriles: ordenadas de arriba a abajo, cada etiqueta queda al menos GAP px debajo de la anterior
+    const GAP = 52;
+    const lanes = [...spots].sort((a, b) => a.y - b.y);
+    for (let k = 1; k < lanes.length; k++) lanes[k].y = Math.max(lanes[k].y, lanes[k - 1].y + GAP);
+    // si el bloque se sale por abajo, se sube entero
+    const overflow = lanes.length ? lanes[lanes.length - 1].y - (size.height - 40) : 0;
+    if (overflow > 0) lanes.forEach((l) => (l.y -= overflow));
+    for (const s of spots) {
+      const el = labels.current[s.i];
+      if (!el) continue;
       el.style.opacity = String(op);
-      el.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
+      el.style.transform = `translate3d(0, ${s.y.toFixed(1)}px, 0)`;
       const line = el.firstElementChild as HTMLElement | null;
       if (line) {
         const left = el.getBoundingClientRect().left;
-        line.style.width = `${Math.max(12, left - x - 8).toFixed(0)}px`;
+        line.style.width = `${Math.max(12, left - s.x - 8).toFixed(0)}px`;
       }
-    });
+    }
   });
 
   if (!obj) return null;

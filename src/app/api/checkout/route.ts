@@ -6,6 +6,7 @@ import { fail, ok, parse, emailSchema } from "@/lib/api";
 import { checkCoupon } from "@/lib/coupons";
 import { CUSTOM_NAME_FEE, CUSTOM_NUMBER_FEE, shippingFor } from "@/lib/format";
 import { drawStickers } from "@/data/album";
+import { jerseyDesignSchema } from "@/lib/design";
 
 const item = z.object({
   productId: z.string(),
@@ -15,7 +16,7 @@ const item = z.object({
     .object({
       name: z.string().max(14).optional(),
       number: z.string().regex(/^\d{0,2}$/).optional(),
-      design: z.record(z.string(), z.unknown()).optional(),
+      design: jerseyDesignSchema.optional(),
     })
     .optional(),
 });

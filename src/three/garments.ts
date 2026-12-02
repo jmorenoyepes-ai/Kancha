@@ -198,6 +198,7 @@ function paintTrims(ctx: CanvasRenderingContext2D, S: number, cfg: JerseyConfig,
 }
 
 function inkFor(cfg: JerseyConfig) {
+  if (cfg.printColor) return cfg.printColor;
   const accentOk = Math.abs(luminance(cfg.accent) - luminance(cfg.base)) > 0.3;
   if (cfg.pattern === "stripes" || cfg.pattern === "hoops" || cfg.pattern === "halves") {
     return luminance(cfg.base) + luminance(cfg.secondary) > 1 ? "#111614" : "#f6f1e6";

@@ -12,6 +12,8 @@ export type JerseyConfig = {
   base: string;
   secondary: string;
   accent: string;
+  /** color de nombre, número y escudo; si no se define se elige uno legible automáticamente */
+  printColor?: string;
   pattern: JerseyPattern;
   collar: "v" | "round" | "polo";
   name?: string;

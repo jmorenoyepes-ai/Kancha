@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { emailSchema, ok, parse } from "@/lib/api";
 import { teamPrice } from "@/lib/team";
+import { jerseyDesignSchema } from "@/lib/design";
 
 const player = z.object({
   name: z.string().trim().max(14),
@@ -19,7 +20,7 @@ export async function POST(req: Request) {
       email: emailSchema,
       phone: z.string().trim().regex(/^3\d{9}$/, "Celular de 10 dígitos que empiece por 3."),
       city: z.string().trim().min(2, "Escribe la ciudad."),
-      design: z.record(z.string(), z.unknown()),
+      design: jerseyDesignSchema.omit({ name: true, number: true }),
       withShorts: z.boolean(),
       withSocks: z.boolean(),
       players: z.array(player).min(8, "El pedido de club es desde 8 jugadores.").max(60),

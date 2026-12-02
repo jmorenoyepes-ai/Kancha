@@ -18,6 +18,7 @@ const KITS: { name: string; cfg: Partial<JerseyConfig> }[] = [
   { name: "Blanco", cfg: { base: "#f4f1ea", secondary: "#b3262e", accent: "#b3262e", pattern: "sash" } },
 ];
 const SIZES = ["XS", "S", "M", "L", "XL", "XXL"] as const;
+const PRINT_COLORS = ["#f4f1ea", "#111614", "#8fd64a", "#e3b04b", "#b3262e", "#1c3a6e", "#f1c232", "#e8622c"];
 type Player = { name: string; number: string; size: (typeof SIZES)[number] };
 
 const seed = (): Player[] =>
@@ -26,6 +27,8 @@ const seed = (): Player[] =>
 export default function TeamBuilder({ user }: { user: { name: string; email: string; phone: string } | null }) {
   const [kit, setKit] = useState(0);
   const [pattern, setPattern] = useState<JerseyPattern | null>(null);
+  const [printColor, setPrintColor] = useState<string | null>(null);
+  const [collar, setCollar] = useState<JerseyConfig["collar"]>("v");
   const [team, setTeam] = useState("");
   const [players, setPlayers] = useState<Player[]>(seed);
   const [shorts, setShorts] = useState(true);
@@ -40,12 +43,13 @@ export default function TeamBuilder({ user }: { user: { name: string; email: str
     const p = players[preview] ?? players[0];
     return {
       ...(KITS[kit].cfg as JerseyConfig),
-      collar: "v",
+      collar,
+      ...(printColor ? { printColor } : {}),
       ...(pattern ? { pattern } : {}),
       name: p?.name || undefined,
       number: p?.number || undefined,
     };
-  }, [kit, pattern, players, preview]);
+  }, [kit, pattern, players, preview, printColor, collar]);
 
   const { tier, unit, total } = teamPrice(players.length, shorts, socks);
   const next = TEAM_TIERS.find((t) => t.min > players.length);
@@ -81,7 +85,7 @@ export default function TeamBuilder({ user }: { user: { name: string; email: str
     const r = await fetch("/api/team-order", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ teamName: team, ...contact, design: { ...KITS[kit].cfg, pattern: pattern ?? KITS[kit].cfg.pattern, kit: KITS[kit].name }, withShorts: shorts, withSocks: socks, players }),
+      body: JSON.stringify({ teamName: team, ...contact, design: { ...KITS[kit].cfg, pattern: pattern ?? KITS[kit].cfg.pattern, collar, ...(printColor ? { printColor } : {}), kit: KITS[kit].name }, withShorts: shorts, withSocks: socks, players }),
     });
     const d = await r.json();
     setSending(false);
@@ -154,6 +158,36 @@ export default function TeamBuilder({ user }: { user: { name: string; email: str
                 </button>
               ))}
             </div>
+          </div>
+          <div>
+            <p className="label mb-3">Cuello</p>
+            <div className="flex flex-wrap gap-2">
+              {([["v", "En V"], ["round", "Redondo"], ["polo", "Polo"]] as const).map(([id, l]) => (
+                <button type="button" key={id} className="chip" data-on={collar === id} aria-pressed={collar === id} onClick={() => setCollar(id)}>
+                  {l}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="label mb-3">Color de nombres y números</p>
+            <div className="grid grid-cols-8 gap-2" role="radiogroup" aria-label="Color de nombres y números">
+              {PRINT_COLORS.map((col) => (
+                <button
+                  type="button"
+                  key={col}
+                  role="radio"
+                  aria-checked={printColor === col}
+                  aria-label={col}
+                  onClick={() => setPrintColor(col)}
+                  className="aspect-square rounded-full ring-1 ring-white/15 transition-transform duration-150 hover:scale-110 aria-checked:ring-2 aria-checked:ring-gold aria-checked:ring-offset-2 aria-checked:ring-offset-night"
+                  style={{ background: col }}
+                />
+              ))}
+            </div>
+            <button type="button" className="link mt-2 text-xs text-chalk-2" onClick={() => setPrintColor(null)}>
+              {printColor ? "Volver al color automático" : "Automático: elegimos el color más legible"}
+            </button>
           </div>
           <div className="space-y-2">
             <label className="flex min-h-12 items-center justify-between rounded-xl border border-line px-4">

@@ -8,6 +8,7 @@ import { formatCOP, formatDateTime, STATUS_LABEL } from "@/lib/format";
 import { STICKERS } from "@/data/album";
 import ProductImage from "@/components/ProductImage";
 import StickerReveal from "@/components/StickerReveal";
+import { PATTERN_LABEL, type JerseyDesign } from "@/lib/design";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Tu pedido", robots: { index: false } };
@@ -73,6 +74,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                     {it.color} · Talla {it.size} · x{it.qty}
                     {(it.custom as { name?: string } | null)?.name ? ` · ${(it.custom as { name?: string }).name}` : ""}
                   </span>
+                  <DesignChips custom={it.custom} />
                 </span>
                 <span className="tabular-nums">{formatCOP(it.unitPrice * it.qty)}</span>
               </li>
@@ -131,5 +133,32 @@ function Row({ k, v }: { k: string; v: string }) {
       <dt className="text-chalk-2">{k}</dt>
       <dd className="tabular-nums">{v}</dd>
     </div>
+  );
+}
+
+function DesignChips({ custom }: { custom: unknown }) {
+  const c = custom as { name?: string; number?: string; design?: Partial<JerseyDesign> } | null;
+  const d = c?.design;
+  if (!c || (!d && !c.name && !c.number)) return null;
+  const swatch = (hex: string | undefined, label: string) =>
+    hex ? (
+      <span className="inline-flex items-center gap-1.5" key={label}>
+        <span className="size-3.5 rounded-full ring-1 ring-white/20" style={{ background: hex }} />
+        {label}
+      </span>
+    ) : null;
+  return (
+    <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 rounded-xl bg-night-2 px-3 py-2 text-xs text-chalk-2">
+      {c.name && <span>Nombre: <strong className="text-chalk">{c.name}</strong></span>}
+      {c.number && <span>Número: <strong className="text-chalk">{c.number}</strong></span>}
+      {d?.pattern && <span>Patrón: {PATTERN_LABEL[d.pattern]}</span>}
+      {d?.collar && <span>Cuello: {{ v: "en V", round: "redondo", polo: "polo" }[d.collar]}</span>}
+      {d?.sleeves === "long" && <span>Manga larga</span>}
+      {d?.retro && <span>Retro</span>}
+      {swatch(d?.base, "Principal")}
+      {swatch(d?.secondary, "Patrón")}
+      {swatch(d?.accent, "Detalles")}
+      {swatch(d?.printColor, "Estampado")}
+    </span>
   );
 }
