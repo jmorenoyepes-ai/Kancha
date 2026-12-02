@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { buildModel, displayRotation, normalize, toSpec } from "@/three/models";
+import { buildModelAsync, displayRotation, normalize, toSpec } from "@/three/models";
 import { ensureFonts } from "@/three/util";
 
 /** Iluminación de estudio sin descargas (RoomEnvironment + PMREM) */
@@ -30,16 +30,21 @@ export function useFontsReady() {
   return ready;
 }
 
-/** Construye un modelo de producto (memoizado por config) */
+/** Construye un modelo de producto (usa el .glb real si existe; memoizado por config) */
 export function useProductModel(model: string, config: Record<string, unknown> | object, size = 2) {
   const ready = useFontsReady();
   const key = model + JSON.stringify(config);
-  return useMemo(() => {
-    if (!ready) return null;
-    const obj = normalize(buildModel(toSpec(model, config)), size);
-    return obj;
+  const [obj, setObj] = useState<THREE.Object3D | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    let alive = true;
+    buildModelAsync(toSpec(model, config)).then((g) => alive && setObj(normalize(g, size)));
+    return () => {
+      alive = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, key, size]);
+  return obj;
 }
 
 export function ProductMesh({ model, config, size = 2, rotation }: { model: string; config: object; size?: number; rotation?: [number, number, number] }) {

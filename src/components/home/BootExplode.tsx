@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { StudioEnv, useFontsReady, useInView } from "../three/shared";
-import { buildBoot, type ExplodePart } from "@/three/models";
+import { buildModelAsync, type ExplodePart } from "@/three/models";
 import { formatCOP } from "@/lib/format";
 import { IconArrow } from "../icons";
 
@@ -26,12 +26,21 @@ function Boot({
 }) {
   const ready = useFontsReady();
   const { camera, size } = useThree();
-  const { obj, parts, base } = useMemo(() => {
-    if (!ready) return { obj: null, parts: [] as ExplodePart[], base: [] as THREE.Vector3[] };
-    const g = buildBoot(CFG);
-    const parts = g.userData.parts as ExplodePart[];
-    return { obj: g, parts, base: parts.map((p) => p.object.position.clone()) };
+  // guayo real (.glb) por piezas; si no carga, el procedural
+  const [built, setBuilt] = useState<{ obj: THREE.Group | null; parts: ExplodePart[]; base: THREE.Vector3[] }>({ obj: null, parts: [], base: [] });
+  useEffect(() => {
+    if (!ready) return;
+    let alive = true;
+    buildModelAsync({ model: "boot", config: CFG }).then((g) => {
+      if (!alive) return;
+      const parts = (g.userData.parts as ExplodePart[]) ?? [];
+      setBuilt({ obj: g, parts, base: parts.map((p) => p.object.position.clone()) });
+    });
+    return () => {
+      alive = false;
+    };
   }, [ready]);
+  const { obj, parts, base } = built;
   useEffect(() => {
     if (parts.length) onParts(parts.map((p) => ({ label: p.label, detail: p.detail })));
   }, [parts, onParts]);

@@ -448,13 +448,28 @@ export function displayRotation(model: string): [number, number, number] {
 export function disposeObject(obj: THREE.Object3D) {
   obj.traverse((o) => {
     const m = o as THREE.Mesh;
-    if (m.geometry) m.geometry.dispose();
+    if (m.geometry && !m.geometry.userData.shared) m.geometry.dispose();
     const mats = Array.isArray(m.material) ? m.material : m.material ? [m.material] : [];
     for (const mat of mats) {
       for (const v of Object.values(mat)) if (v instanceof THREE.Texture && !(v.userData?.shared)) v.dispose();
       mat.dispose();
     }
   });
+}
+
+/**
+ * Versión asíncrona: usa modelos reales (.glb) cuando existen y, si fallan, cae al modelo procedural.
+ */
+export async function buildModelAsync(spec: ModelSpec): Promise<THREE.Group> {
+  const { usesRealBoot, buildRealBoot } = await import("./gltf");
+  if (usesRealBoot(spec.model, spec.config)) {
+    try {
+      return await buildRealBoot(spec.config as BootConfig);
+    } catch (e) {
+      console.warn("[KANCHA] No se pudo cargar el guayo real, uso el procedural", e);
+    }
+  }
+  return buildModel(spec);
 }
 
 export function toSpec(model: string, config: unknown): ModelSpec {

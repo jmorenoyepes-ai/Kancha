@@ -1,7 +1,7 @@
 "use client";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { buildModel, displayRotation, disposeObject, normalize, toSpec } from "./models";
+import { buildModelAsync, displayRotation, disposeObject, normalize, toSpec } from "./models";
 import { ensureFonts } from "./util";
 
 /**
@@ -44,7 +44,7 @@ function setup() {
 }
 
 // ── caché persistente en IndexedDB: cada render se hace una sola vez por navegador ──
-const DB_VERSION_KEY = "kancha-renders-v4";
+const DB_VERSION_KEY = "kancha-renders-v5";
 let dbp: Promise<IDBDatabase | null> | null = null;
 function db() {
   if (!dbp)
@@ -91,7 +91,7 @@ function render(model: string, config: unknown, opts: { rotation?: [number, numb
   return (queue = queue.then(async () => {
     await ensureFonts();
     if (!setup() || !renderer || !scene || !camera) return "";
-    const obj = normalize(buildModel(toSpec(model, config)), model === "ball" ? 1.8 : 2.15);
+    const obj = normalize(await buildModelAsync(toSpec(model, config)), model === "ball" ? 1.8 : 2.15);
     obj.rotation.set(...(opts.rotation ?? displayRotation(model)));
     scene.add(obj);
     renderer.render(scene, camera);
