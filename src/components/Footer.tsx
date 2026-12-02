@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Logo } from "./icons";
+
 
 const COLS = [
   {
@@ -60,7 +60,8 @@ export default function Footer() {
     <footer className="relative mt-24 border-t border-line bg-night-2">
       <div className="wrap grid gap-12 py-16 lg:grid-cols-[1.3fr_2fr]">
         <div className="max-w-sm">
-          <Logo />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/kancha-logo.png" alt="KANCHA" width={180} height={176} className="h-auto w-40" />
           <p className="mt-5 text-chalk-2">
             Equipamiento de fútbol de marca propia, diseñado en Medellín y enviado a toda Colombia.
           </p>

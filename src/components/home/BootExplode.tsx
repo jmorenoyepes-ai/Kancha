@@ -164,7 +164,7 @@ export default function BootExplode({ productSlug = "origen-elite-fg-verde", pri
             </div>
             <div className="mt-8 flex gap-1.5" aria-hidden>
               {[0, 1, 2].map((i) => (
-                <span key={i} className="h-1 w-10 rounded-full transition-colors duration-300" style={{ background: i <= step ? "#e3b04b" : "#22362a" }} />
+                <span key={i} className="h-1 w-10 rounded-full transition-colors duration-300" style={{ background: i <= step ? "#8fd64a" : "#22362a" }} />
               ))}
             </div>
           </div>

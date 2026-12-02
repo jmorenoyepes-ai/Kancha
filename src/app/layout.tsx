@@ -12,6 +12,7 @@ const serif = Instrument_Serif({ subsets: ["latin"], variable: "--nf-serif", wei
 const sans = Manrope({ subsets: ["latin"], variable: "--nf-sans" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://kancha-iota.vercel.app"),
   title: { default: "KANCHA · Tienda de fútbol en Colombia", template: "%s · KANCHA" },
   description:
     "Camisetas, guayos, balones y guantes de arquero de marca propia. Personaliza tu camiseta en 3D y recíbela en toda Colombia.",
@@ -21,7 +22,6 @@ export const metadata: Metadata = {
     locale: "es_CO",
     type: "website",
   },
-  icons: { icon: "/icon.svg" },
 };
 
 export const viewport: Viewport = {

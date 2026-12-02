@@ -112,7 +112,7 @@ export default function KitsTimeline() {
             </Link>
             <ol className="mt-6 flex gap-1.5 md:justify-end" aria-label="Épocas">
               {KITS.map((k, n) => (
-                <li key={k.year} className="h-1 w-8 rounded-full transition-colors duration-300" style={{ background: n === i ? "#e3b04b" : "#22362a" }}>
+                <li key={k.year} className="h-1 w-8 rounded-full transition-colors duration-300" style={{ background: n === i ? "#8fd64a" : "#22362a" }}>
                   <span className="sr-only">{k.year}</span>
                 </li>
               ))}

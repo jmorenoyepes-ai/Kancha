@@ -125,11 +125,9 @@ export const IconBall = ({ size, ...p }: P) => (
 export function Logo({ className = "" }: { className?: string }) {
   return (
     <span className={`inline-flex items-center gap-2 ${className}`}>
-      <svg width="30" height="30" viewBox="0 0 64 64" aria-hidden>
-        <circle cx="32" cy="32" r="29" fill="none" stroke="#e3b04b" strokeWidth="4" />
-        <path d="M23 16h7v13l10-13h8L37 30l12 18h-8l-9-13-2 2.5V48h-7z" fill="currentColor" />
-      </svg>
-      <span className="display text-[1.7rem] leading-none tracking-[0.02em]">KANCHA</span>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/kancha-icon.png" alt="" width={36} height={36} className="size-9 shrink-0 object-contain" />
+      <span className="display text-[1.7rem] italic leading-none tracking-[0.02em]">KANCHA</span>
     </span>
   );
 }

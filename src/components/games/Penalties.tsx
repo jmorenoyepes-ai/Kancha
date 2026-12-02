@@ -118,7 +118,7 @@ function AimMarker({ gs }: { gs: React.MutableRefObject<GameState> }) {
   return (
     <mesh ref={ref}>
       <ringGeometry args={[0.16, 0.22, 32]} />
-      <meshBasicMaterial color="#e3b04b" toneMapped={false} />
+      <meshBasicMaterial color="#8fd64a" toneMapped={false} />
     </mesh>
   );
 }
@@ -345,7 +345,7 @@ export default function Penalties() {
       </div>
 
       <div className="pointer-events-none absolute bottom-8 right-[max(16px,calc((100vw-var(--wrap))/2))] flex h-48 w-4 items-end overflow-hidden rounded-full border border-chalk/30 bg-night/60" aria-hidden>
-        <div ref={powerBar} className="h-full w-full origin-bottom bg-[linear-gradient(to_top,#26874c_0%,#e3b04b_70%,#9e2b3a_92%)]" style={{ transform: "scaleY(0)" }} />
+        <div ref={powerBar} className="h-full w-full origin-bottom bg-[linear-gradient(to_top,#26874c_0%,#8fd64a_70%,#9e2b3a_92%)]" style={{ transform: "scaleY(0)" }} />
       </div>
 
       <div className="pointer-events-none absolute inset-x-0 bottom-8 text-center">

@@ -68,7 +68,7 @@ export default function Reviews({ productId, reviews, canReview, logged }: { pro
                   {[1, 2, 3, 4, 5].map((i) => (
                     <button key={i} type="button" onClick={() => setRating(i)} aria-label={`${i} estrellas`} aria-pressed={rating === i} className="flex size-11 items-center justify-center">
                       <svg width="28" height="28" viewBox="0 0 20 20" aria-hidden>
-                        <path d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L10 14.8l-5.2 2.8 1-5.8L1.5 7.7l5.9-.8z" fill={i <= rating ? "#e3b04b" : "#22362a"} />
+                        <path d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L10 14.8l-5.2 2.8 1-5.8L1.5 7.7l5.9-.8z" fill={i <= rating ? "#8fd64a" : "#22362a"} />
                       </svg>
                     </button>
                   ))}

@@ -300,7 +300,7 @@ export function Stars({ value, size = 14 }: { value: number; size?: number }) {
     <span className="inline-flex" aria-label={`${value.toFixed(1)} de 5`}>
       {[1, 2, 3, 4, 5].map((i) => (
         <svg key={i} width={size} height={size} viewBox="0 0 20 20" aria-hidden>
-          <path d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L10 14.8l-5.2 2.8 1-5.8L1.5 7.7l5.9-.8z" fill={i <= Math.round(value) ? "#e3b04b" : "#22362a"} />
+          <path d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L10 14.8l-5.2 2.8 1-5.8L1.5 7.7l5.9-.8z" fill={i <= Math.round(value) ? "#8fd64a" : "#22362a"} />
         </svg>
       ))}
     </span>

@@ -158,11 +158,11 @@ export default function TeamBuilder({ user }: { user: { name: string; email: str
           <div className="space-y-2">
             <label className="flex min-h-12 items-center justify-between rounded-xl border border-line px-4">
               <span>Short a juego (+{formatCOP(SHORTS_ADD)})</span>
-              <input type="checkbox" className="size-5 accent-[#e3b04b]" checked={shorts} onChange={(e) => setShorts(e.target.checked)} />
+              <input type="checkbox" className="size-5 accent-[#8fd64a]" checked={shorts} onChange={(e) => setShorts(e.target.checked)} />
             </label>
             <label className="flex min-h-12 items-center justify-between rounded-xl border border-line px-4">
               <span>Medias (+{formatCOP(SOCKS_ADD)})</span>
-              <input type="checkbox" className="size-5 accent-[#e3b04b]" checked={socks} onChange={(e) => setSocks(e.target.checked)} />
+              <input type="checkbox" className="size-5 accent-[#8fd64a]" checked={socks} onChange={(e) => setSocks(e.target.checked)} />
             </label>
           </div>
         </div>

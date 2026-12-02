@@ -10,7 +10,8 @@
   --color-chalk: #f2e8d5;
   --color-chalk-2: #c9c0ad;
   --color-mute: #8d9a90;
-  --color-gold: #e3b04b;
+  --color-gold: #8fd64a; /* acento lima del logo */
+  --color-lime-2: #a8e66c;
   --color-burgundy: #7a1f2b;
   --color-burgundy-2: #9e2b3a;
   --color-flood: #d7ff3a;
@@ -152,7 +153,7 @@ html.lenis body {
     box-shadow: 0 8px 30px -8px color-mix(in oklab, var(--color-chalk) 50%, transparent);
   }
   .btn-gold:hover:not(:disabled) {
-    background: #f0c264;
+    background: var(--color-lime-2);
     transform: translateY(-1px);
   }
   .btn-ghost:hover:not(:disabled) {

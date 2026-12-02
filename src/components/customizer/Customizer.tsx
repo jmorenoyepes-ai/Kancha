@@ -194,7 +194,7 @@ export default function Customizer({ product, sizes }: { product: { id: string; 
                 <span className="block font-semibold">Estilo retro</span>
                 <span className="text-xs text-mute">Escudo bordado, sin publicidad, tela de algodón</span>
               </span>
-              <input type="checkbox" className="size-5 accent-[#e3b04b]" checked={!!cfg.retro} onChange={(e) => set("retro", e.target.checked)} />
+              <input type="checkbox" className="size-5 accent-[#8fd64a]" checked={!!cfg.retro} onChange={(e) => set("retro", e.target.checked)} />
             </label>
 
             <Group title="Espalda">
