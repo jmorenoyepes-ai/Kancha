@@ -58,14 +58,16 @@ src/data/          catálogo, álbum, drops, departamentos
 src/lib/           auth, carrito, sonido, formato, cupones
 ```
 
-## Desplegar en Vercel
+## Desplegar en Vercel (con Supabase)
 
-1. Crea una base de datos Postgres gratis (por ejemplo en [Neon](https://neon.tech)) y copia su cadena de conexión.
-2. En [vercel.com](https://vercel.com) → **Add New → Project** → importa este repositorio.
-3. En **Environment Variables** agrega:
-   - `DATABASE_URL` = la cadena de conexión de Neon
+1. En Supabase → **Connect** copia dos cadenas: **Transaction pooler** (puerto 6543) y **Session pooler** (puerto 5432).
+2. Crea las tablas y el catálogo una sola vez desde tu PC, usando la cadena de sesión en `DATABASE_URL` y `DIRECT_URL`:
+   ```bash
+   npm run db:setup
+   ```
+3. En Vercel → importa el repositorio y agrega las variables:
+   - `DATABASE_URL` = transaction pooler + `?pgbouncer=true&connection_limit=1`
+   - `DIRECT_URL` = session pooler
    - `AUTH_SECRET` = un texto largo y aleatorio
    - `COOKIE_SECURE` = `1`
-4. **Deploy**. El script `vercel-build` crea las tablas y carga el catálogo automáticamente.
-
-Cada `git push` a `main` vuelve a desplegar la web sola.
+4. **Deploy**. Cada `git push` a `main` vuelve a desplegar la web sola.

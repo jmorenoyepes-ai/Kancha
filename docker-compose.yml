@@ -24,6 +24,7 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql://kancha:kancha@db:5432/kancha?schema=public
+      DIRECT_URL: postgresql://kancha:kancha@db:5432/kancha?schema=public
       AUTH_SECRET: ${AUTH_SECRET:-docker-secret-kancha-cambiar-en-produccion-123456}
     ports:
       - "3000:3000"
