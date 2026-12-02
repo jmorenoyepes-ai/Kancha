@@ -46,5 +46,5 @@ Mismas reglas y mismo flujo de cupón que la web, con gráficos más livianos:
 ## Publicar el APK
 
 1. Generar el APK (EAS o Gradle) y subirlo como *release* del repositorio `kancha-app` en GitHub.
-2. En Vercel (proyecto de la web), definir `APK_URL` con el enlace directo al `.apk`
-   y `APK_VERSION` con la versión. Al redesplegar, el QR de `/app` descarga el APK.
+2. No hay que configurar nada en Vercel: la web toma sola el último release de GitHub (caché de 10 minutos).
+   `APK_URL` y `APK_VERSION` solo hacen falta para apuntar a otro enlace.

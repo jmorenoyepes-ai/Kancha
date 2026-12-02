@@ -1,19 +1,19 @@
 import { json, originOf, preflight } from "@/lib/apiv1";
+import { getApk } from "@/lib/apk";
 
 export const OPTIONS = preflight;
 
-// Datos de la app móvil: versión publicada y enlace de descarga del APK.
-// Se configuran con variables de entorno cuando exista el primer APK (p. ej. un release de GitHub).
-export function GET(req: Request) {
+// Datos de la app móvil: versión publicada y enlace de descarga del APK (último release de GitHub).
+export async function GET(req: Request) {
   const origin = originOf(req);
-  const apk = process.env.APK_URL || null;
+  const apk = await getApk();
   return json({
     name: "KANCHA",
     android: {
-      version: process.env.APK_VERSION || null,
-      minVersion: process.env.APK_MIN_VERSION || null,
-      download: apk,
-      available: !!apk,
+      version: apk.version,
+      minVersion: apk.minVersion,
+      download: apk.url,
+      available: !!apk.url,
     },
     page: `${origin}/app`,
   });

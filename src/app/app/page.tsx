@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import ProductImage from "@/components/ProductImage";
 import { GAME_ART } from "@/data/showcase";
 import { GAMES } from "@/lib/games";
+import { getApk } from "@/lib/apk";
 import { IconArrow } from "@/components/icons";
 
 export const metadata = {
@@ -11,10 +12,9 @@ export const metadata = {
   description: "Juega Racha de penaltis y El muro en el celular, gana cupones y compra con tu cuenta KANCHA. Descarga el APK escaneando el código.",
 };
 
-// El enlace del APK se configura con APK_URL (el release de GitHub). Solo se lee en el servidor: no lleva prefijo NEXT_PUBLIC_.
-// Mientras tanto el QR abre esta misma página en el celular.
+// El QR descarga el último APK publicado en GitHub (ver src/lib/apk.ts). Si no hay ninguno, abre esta página en el celular.
 export default async function AppPage() {
-  const apk = process.env.APK_URL || null;
+  const apk = (await getApk()).url;
   const h = await headers();
   const origin = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
   const target = apk ?? `${origin}/app`;
