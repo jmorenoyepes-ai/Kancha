@@ -26,6 +26,7 @@ const LINKS = [
   { href: "/juegos", label: "Juegos" },
   { href: "/clubes", label: "Clubes" },
   { href: "/album", label: "Álbum" },
+  { href: "/app", label: "Descargar app" },
 ];
 
 export default function Nav({ session }: { session: { name: string; role: string } | null }) {
@@ -104,10 +105,18 @@ export default function Nav({ session }: { session: { name: string; role: string
                 <Link
                   href={l.href}
                   onMouseEnter={() => setMega(false)}
-                  className="flex min-h-11 items-center rounded-full px-3.5 text-[0.95rem] font-semibold text-chalk-2 transition-colors hover:text-chalk aria-[current=page]:text-chalk"
+                  className={`flex min-h-11 items-center gap-1.5 rounded-full px-3.5 text-[0.95rem] font-semibold text-chalk-2 transition-colors hover:text-chalk aria-[current=page]:text-chalk ${l.href === "/app" ? "ml-1 ring-1 ring-line hover:ring-chalk/40" : ""}`}
                   aria-current={pathname.startsWith(l.href) ? "page" : undefined}
                 >
-                  {l.label}
+                  {l.href === "/app" ? (
+                    <>
+                      <span aria-hidden className="size-1.5 rounded-full bg-gold" />
+                      <span className="whitespace-nowrap xl:hidden">App</span>
+                      <span className="hidden whitespace-nowrap xl:inline">{l.label}</span>
+                    </>
+                  ) : (
+                    l.label
+                  )}
                 </Link>
               </li>
             ))}
