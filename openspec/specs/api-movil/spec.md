@@ -13,4 +13,4 @@
 - **THEN** responde 401
 
 ### Requirement: Descarga del APK
-`/app` SHALL mostrar un QR hacia `NEXT_PUBLIC_APK_URL`; si no está configurado, el QR abre `/app` en el celular.
+`/app` SHALL mostrar un QR hacia `APK_URL`; si no está configurado, el QR abre `/app` en el celular.

@@ -6,7 +6,7 @@ export const OPTIONS = preflight;
 // Se configuran con variables de entorno cuando exista el primer APK (p. ej. un release de GitHub).
 export function GET(req: Request) {
   const origin = originOf(req);
-  const apk = process.env.NEXT_PUBLIC_APK_URL || null;
+  const apk = process.env.APK_URL || null;
   return json({
     name: "KANCHA",
     android: {

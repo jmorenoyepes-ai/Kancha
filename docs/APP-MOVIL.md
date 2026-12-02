@@ -12,7 +12,7 @@ una API pública versionada y la página `/app` con el QR de descarga.
 | Sesión por encabezado | `src/lib/auth.ts` (`getSession`) | Todas las APIs existentes (`/api/games`, `/api/favorites`, `/api/checkout`, …) aceptan el token |
 | Partidas con cupón | `POST /api/games` | `{ action: "start", game }` → token de partida; `{ action: "finish", token, score }` → cupón si ganó |
 | Imágenes de producto | `image` en cada producto | WebP pre-renderizado (no hace falta 3D en el celular) |
-| Página de descarga | `/app` | QR + botón; apunta a `NEXT_PUBLIC_APK_URL` cuando exista |
+| Página de descarga | `/app` | QR + botón; apunta a `APK_URL` cuando exista |
 | Versión publicada | `GET /api/v1/app` | La app puede avisar si hay una versión nueva (`APK_VERSION`, `APK_MIN_VERSION`) |
 
 Índice de todo: `GET /api/v1`.
@@ -46,5 +46,5 @@ Mismas reglas y mismo flujo de cupón que la web, con gráficos más livianos:
 ## Publicar el APK
 
 1. Generar el APK (EAS o Gradle) y subirlo como *release* del repositorio `kancha-app` en GitHub.
-2. En Vercel (proyecto de la web), definir `NEXT_PUBLIC_APK_URL` con el enlace directo al `.apk`
+2. En Vercel (proyecto de la web), definir `APK_URL` con el enlace directo al `.apk`
    y `APK_VERSION` con la versión. Al redesplegar, el QR de `/app` descarga el APK.

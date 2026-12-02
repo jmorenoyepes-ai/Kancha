@@ -11,10 +11,10 @@ export const metadata = {
   description: "Juega Racha de penaltis y El muro en el celular, gana cupones y compra con tu cuenta KANCHA. Descarga el APK escaneando el código.",
 };
 
-// El enlace del APK se configura con NEXT_PUBLIC_APK_URL (p. ej. el release de GitHub) cuando exista el primer build.
+// El enlace del APK se configura con APK_URL (el release de GitHub). Solo se lee en el servidor: no lleva prefijo NEXT_PUBLIC_.
 // Mientras tanto el QR abre esta misma página en el celular.
 export default async function AppPage() {
-  const apk = process.env.NEXT_PUBLIC_APK_URL || null;
+  const apk = process.env.APK_URL || null;
   const h = await headers();
   const origin = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
   const target = apk ?? `${origin}/app`;

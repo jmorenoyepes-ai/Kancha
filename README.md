@@ -61,7 +61,7 @@ npm run build
 
 `GET /api/v1` lista todo: catálogo, detalle, categorías, login por token (`POST /api/v1/auth/token`),
 cuenta (`/api/v1/me` con `Authorization: Bearer`), juegos y datos del APK. La página `/app` muestra el QR de descarga
-(variable `NEXT_PUBLIC_APK_URL`). Plan de la app: [docs/APP-MOVIL.md](docs/APP-MOVIL.md).
+(variable `APK_URL`). Plan de la app: [docs/APP-MOVIL.md](docs/APP-MOVIL.md).
 
 ## Documentación
 
