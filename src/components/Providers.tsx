@@ -5,6 +5,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Toaster } from "sonner";
 import { usePathname } from "next/navigation";
+import MotionDirector from "./MotionDirector";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -39,6 +40,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   return (
     <>
       {children}
+      <MotionDirector />
       <Toaster
         position="bottom-center"
         theme="dark"

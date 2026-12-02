@@ -199,17 +199,17 @@ export default function HeroStage() {
       <div className="relative z-10 -mt-[100svh]">
         {/* Pantalla 1: hero */}
         <div className="wrap flex h-svh flex-col justify-end pb-[12svh] md:justify-center md:pb-0">
-          <div className="max-w-[640px] [&>*]:animate-[heroIn_900ms_var(--ease-out-quint)_both]">
-            <p className="eyebrow [animation-delay:150ms]">Temporada 26/27 · Envío gratis desde $250.000</p>
-            <h1 className="display mt-5 text-[clamp(3.4rem,8.4vw,7.6rem)] [animation-delay:260ms]">
-              Equipamiento de fútbol
-              <span className="serif mt-2 block text-[0.62em] leading-[1] text-chalk-2">para los que juegan de noche.</span>
+          <div className="max-w-[640px]">
+            <p data-hero="eyebrow" className="eyebrow">Temporada 26/27 · Envío gratis desde $250.000</p>
+            <h1 className="display mt-5 text-[clamp(3.4rem,8.4vw,7.6rem)]">
+              <span data-hero="title" className="block">Equipamiento de fútbol</span>
+              <span data-hero="sub" className="serif mt-2 block text-[0.62em] leading-[1] text-chalk-2">para los que juegan de noche.</span>
             </h1>
-            <p className="mt-6 max-w-[34rem] text-lg text-chalk-2 [animation-delay:420ms]">
+            <p data-hero="body" className="mt-6 max-w-[34rem] text-lg text-chalk-2">
               Camisetas, guayos y balones de marca propia, diseñados en Medellín. Pon tu nombre en la camiseta y recíbela en
               cualquier ciudad de Colombia.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3 [animation-delay:520ms]">
+            <div data-hero="cta" className="mt-8 flex flex-wrap gap-3">
               <Link href="/tienda" className="btn btn-primary">
                 Ver la tienda <IconArrow size={18} />
               </Link>
@@ -222,7 +222,7 @@ export default function HeroStage() {
 
         {/* Pantalla 2: reglas de la casa (el balón rueda a la izquierda) */}
         <div className="wrap flex h-svh items-end pb-[10svh] md:items-center md:justify-end md:pb-0">
-          <div className="w-full max-w-[520px] rounded-[28px] border border-line/70 bg-night/70 p-7 backdrop-blur-md md:p-9">
+          <div data-reveal className="w-full max-w-[520px] rounded-[28px] border border-line/70 bg-night/70 p-7 backdrop-blur-md md:p-9">
             <p className="eyebrow">Reglas de la casa</p>
             <h2 className="display mt-3 text-5xl md:text-6xl">Compra como en la tienda del barrio</h2>
             <ul className="mt-7 space-y-5">

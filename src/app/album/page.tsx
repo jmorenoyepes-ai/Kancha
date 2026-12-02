@@ -24,7 +24,7 @@ export default async function Album() {
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div>
           <p className="eyebrow">Álbum KANCHA · Temporada 26/27</p>
-          <h1 className="display mt-3 text-[clamp(3rem,8vw,7rem)]">Mi álbum</h1>
+          <h1 data-split className="display mt-3 text-[clamp(3rem,8vw,7rem)]">Mi álbum</h1>
           <p className="mt-3 max-w-xl text-lg text-chalk-2">3 cromos con cada compra hecha con tu cuenta y 1 por cada partido de 3 o más en los juegos. Las doradas son las más difíciles.</p>
         </div>
         <div className="text-right">

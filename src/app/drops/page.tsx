@@ -15,7 +15,7 @@ export default async function Drops() {
     <div className="pt-[calc(var(--nav-h)+48px)]">
       <div className="wrap">
         <p className="eyebrow">Ediciones limitadas</p>
-        <h1 className="display mt-3 text-[clamp(3rem,8vw,7rem)]">Drops</h1>
+        <h1 data-split className="display mt-3 text-[clamp(3rem,8vw,7rem)]">Drops</h1>
         <p className="mt-4 max-w-xl text-lg text-chalk-2">Pocas unidades, fecha fija. Quien está en la lista recibe el enlace de compra una hora antes que el resto.</p>
       </div>
       <div className="mt-12 space-y-4">

@@ -29,7 +29,7 @@ export default async function Juegos() {
   return (
     <div className="wrap pt-[calc(var(--nav-h)+48px)]">
       <p className="eyebrow">Juegos KANCHA</p>
-      <h1 className="display mt-3 max-w-4xl text-[clamp(3rem,7vw,6rem)]">Gánate el descuento en la cancha</h1>
+      <h1 data-split className="display mt-3 max-w-4xl text-[clamp(3rem,7vw,6rem)]">Gánate el descuento en la cancha</h1>
       <p className="mt-4 max-w-2xl text-lg text-chalk-2">
         Cada juego da un cupón personal si llegas a la meta. Necesitas una cuenta para reclamarlo y puedes ganar uno por juego cada 24 horas. Los buenos
         partidos (3 o más) también suman cromos al álbum.

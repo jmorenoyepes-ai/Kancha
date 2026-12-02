@@ -32,14 +32,14 @@ export default async function Home() {
       {/* Categorías */}
       <section className="wrap py-28" aria-labelledby="cats-title">
         <div className="flex flex-wrap items-end justify-between gap-6">
-          <h2 id="cats-title" className="display max-w-2xl text-[clamp(2.6rem,5vw,4.4rem)]">
+          <h2 data-split id="cats-title" className="display max-w-2xl text-[clamp(2.6rem,5vw,4.4rem)]">
             Todo lo que llevas al partido
           </h2>
           <Link href="/tienda" className="link font-semibold text-chalk-2 hover:text-chalk">
             Ver los {total} productos
           </Link>
         </div>
-        <div className="mt-12 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div data-stagger className="mt-12 grid grid-cols-2 gap-4 lg:grid-cols-4">
           {CATS.map((c) => (
             <Link key={c.href} href={c.href} className="card-lift group relative block overflow-hidden rounded-[26px] border border-line bg-night-2">
               <ProductImage model={c.model} config={c.config} alt={c.label} className="aspect-square transition-transform duration-500 ease-[var(--ease-out-quint)] group-hover:scale-[1.04]" />
@@ -61,7 +61,7 @@ export default async function Home() {
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
             <p className="eyebrow">Lo más pedido esta semana</p>
-            <h2 id="feat-title" className="display mt-3 text-[clamp(2.6rem,5vw,4.4rem)]">
+            <h2 data-split id="feat-title" className="display mt-3 text-[clamp(2.6rem,5vw,4.4rem)]">
               Los titulares
             </h2>
           </div>
@@ -69,7 +69,7 @@ export default async function Home() {
             Ir a la tienda
           </Link>
         </div>
-        <div className="mt-12 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4">
+        <div data-stagger className="mt-12 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4">
           {featured.map((p) => (
             <ProductCard key={p.slug} p={p} />
           ))}
@@ -84,7 +84,7 @@ export default async function Home() {
         <div className="wrap relative grid items-center gap-12 py-24 lg:grid-cols-2">
           <div>
             <p className="eyebrow !text-chalk">Juegos KANCHA</p>
-            <h2 id="games-title" className="display mt-3 text-[clamp(2.8rem,6vw,5.4rem)]">
+            <h2 data-split id="games-title" className="display mt-3 text-[clamp(2.8rem,6vw,5.4rem)]">
               Mete cinco seguidos y te ganas el 10%
             </h2>
             <p className="mt-5 max-w-md text-lg text-chalk/85">
@@ -121,7 +121,7 @@ export default async function Home() {
           </div>
           <div>
             <p className="eyebrow">Próximo drop</p>
-            <h2 id="drop-title" className="display mt-3 text-[clamp(2.8rem,5.5vw,5rem)]">
+            <h2 data-split id="drop-title" className="display mt-3 text-[clamp(2.8rem,5.5vw,5rem)]">
               {drop.name}
             </h2>
             <p className="mt-4 max-w-md text-lg text-chalk-2">{drop.description}</p>
@@ -145,7 +145,7 @@ export default async function Home() {
         <div className="wrap grid gap-12 py-24 lg:grid-cols-2">
           <div>
             <p className="eyebrow">Uniformes para clubes</p>
-            <h2 id="club-title" className="display mt-3 text-[clamp(2.8rem,5.5vw,5rem)]">
+            <h2 data-split id="club-title" className="display mt-3 text-[clamp(2.8rem,5.5vw,5rem)]">
               Tu equipo de la liga, vestido como profesional
             </h2>
             <p className="mt-5 max-w-md text-lg text-chalk-2">
@@ -177,7 +177,7 @@ export default async function Home() {
         <div className="grid items-center gap-12 lg:grid-cols-[1fr_1.2fr]">
           <div>
             <p className="eyebrow">Álbum KANCHA</p>
-            <h2 id="album-title" className="display mt-3 text-[clamp(2.8rem,5.5vw,5rem)]">
+            <h2 data-split id="album-title" className="display mt-3 text-[clamp(2.8rem,5.5vw,5rem)]">
               Llena el álbum, gana descuentos
             </h2>
             <p className="mt-5 max-w-md text-lg text-chalk-2">

@@ -311,6 +311,23 @@ select.input {
   }
 }
 
+/* coreografía con GSAP (ver MotionDirector): ocultos hasta que entran */
+html.motion [data-hero],
+html.motion [data-split],
+html.motion [data-reveal],
+html.motion [data-stagger] {
+  visibility: hidden;
+}
+/* la máscara de cada línea recorta con overflow: se le da aire arriba (tildes) y abajo (descendentes)
+   sin mover el texto, porque la tipografía display tiene interlineado muy apretado */
+.split-line-mask {
+  padding: 0.14em 0 0.08em;
+  margin: -0.14em 0 -0.08em;
+  /* solo recorta en vertical: una palabra más ancha que la columna no se corta de lado */
+  overflow-x: visible !important;
+  overflow-y: clip !important;
+}
+
 @keyframes heroIn {
   from {
     opacity: 0;
