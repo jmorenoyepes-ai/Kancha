@@ -14,3 +14,6 @@ next-env.d.ts
 .next-dev.log
 *.log
 AGENTS.md
+
+# archivos de apoyo que comparte el usuario (no se suben)
+apoyo/
