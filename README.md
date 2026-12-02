@@ -5,8 +5,10 @@ Tienda online de equipamiento deportivo con foco en fútbol (Colombia, COP). Mar
 ## Stack
 
 - **Next.js 16** (App Router) + **React 19** + TypeScript
-- **Three.js** + React Three Fiber + drei — todos los productos son modelos 3D procedurales (sin archivos externos)
-- **GSAP ScrollTrigger** + **Lenis** (scroll), **Motion** (microinteracciones)
+- **Three.js** + React Three Fiber + drei — modelos GLB reales optimizados (guayo, balones, guantes, uniforme, tenis, jugador con esqueleto) pintados con texturas generadas en canvas; respaldo procedural para lo que no tiene modelo
+- **GSAP** (ScrollTrigger, SplitText) + **Lenis** (scroll), **Motion** (microinteracciones)
+- **Zod** (validación compartida cliente/servidor), **Zustand** (carrito), **jose** (JWT), **sonner** (avisos)
+- **Vitest** (pruebas)
 - **Tailwind CSS 4**
 - **PostgreSQL** + **Prisma 6**
 - **Docker Compose** (web + base de datos)
@@ -47,13 +49,36 @@ npm run dev
 
 Cupones de la casa: `BIENVENIDO10`, `PRIMERTIEMPO`.
 
+## Pruebas
+
+```bash
+npm run lint    # TypeScript
+npm test        # Vitest: cupones, diseño, carrito, envío, precios de club, tarjeta y anti-trampa de juegos
+npm run build
+```
+
+## API para la app móvil
+
+`GET /api/v1` lista todo: catálogo, detalle, categorías, login por token (`POST /api/v1/auth/token`),
+cuenta (`/api/v1/me` con `Authorization: Bearer`), juegos y datos del APK. La página `/app` muestra el QR de descarga
+(variable `NEXT_PUBLIC_APK_URL`). Plan de la app: [docs/APP-MOVIL.md](docs/APP-MOVIL.md).
+
+## Documentación
+
+- [docs/PRESENTACION.md](docs/PRESENTACION.md): tecnologías, efectos y arquitectura explicados para exponer el proyecto.
+- `openspec/specs/`: especificación de cada capacidad (formato OpenSpec). Reglas de trabajo en `CLAUDE.md`.
+- `public/CREDITOS.md`: autores y licencias de los modelos 3D.
+
 ## Estructura
 
 ```
 prisma/            esquema y seed
 src/app/           páginas y rutas de API (App Router)
 src/components/    UI (home, tienda, checkout, juegos, admin, three)
-src/three/         modelos 3D procedurales (balón, camisetas, guayos…)
+src/three/         carga de modelos GLB, texturas en canvas, poses del jugador, renders del catálogo
+scripts/models/    conversión y optimización de los modelos (gltf-transform, meshoptimizer, Blender)
+public/models/     modelos .glb comprimidos · public/renders/ imágenes WebP del catálogo
+openspec/          especificaciones · tests/ pruebas Vitest · docs/ documentación
 src/data/          catálogo, álbum, drops, departamentos
 src/lib/           auth, carrito, sonido, formato, cupones
 ```
@@ -71,3 +96,4 @@ src/lib/           auth, carrito, sonido, formato, cupones
    - `AUTH_SECRET` = un texto largo y aleatorio
    - `COOKIE_SECURE` = `1`
 4. **Deploy**. Cada `git push` a `main` vuelve a desplegar la web sola.
+5. Si cambia `prisma/schema.prisma`, corre `npx prisma db push` contra Supabase: el despliegue no cambia las tablas.
