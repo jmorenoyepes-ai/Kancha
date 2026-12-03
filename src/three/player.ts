@@ -28,16 +28,17 @@ export const POSES = {
     lForearm: [-18, 0, 0], rForearm: [-18, 0, 0],
     spine: [3, 0, 0], head: [-4, 0, 0],
   },
-  // arquero listo, como en una foto de partido: piernas abiertas y rodillas bien flexionadas, torso adelante,
-  // brazos al frente con los codos doblados y las palmas mirando al pateador a la altura del pecho
+  // arquero listo: casi erguido, rodillas apenas flexionadas, pies separados con las puntas un poco afuera y
+  // brazos abiertos y bajos con las palmas al frente. Doblar poco el modelo mantiene parejo el uniforme
+  // (agachado y con los brazos recogidos se veía escondido y encogido)
   ready: {
-    drop: 0.13,
-    spine: [20, 0, 0], chest: [8, 0, 0], head: [-26, 0, 0],
-    lThigh: [-40, 0, -10], rThigh: [-40, 0, 10],
-    lShin: [60, 0, 4], rShin: [60, 0, -4],
-    lFoot: [-20, 0, 6], rFoot: [-20, 0, -6],
-    lUpperArm: [-62, -20, -8], rUpperArm: [-62, 20, 8],
-    lForearm: [-40, 0, -10], rForearm: [-40, 0, 10],
+    drop: 0.07,
+    spine: [12, 0, 0], head: [-12, 0, 0],
+    lThigh: [-22, 10, -10], rThigh: [-22, -10, 10],
+    lShin: [36, 0, 10], rShin: [36, 0, -10],
+    lFoot: [-14, 0, 0], rFoot: [-14, 0, 0],
+    lUpperArm: [-22, 0, 4], rUpperArm: [-22, 0, -4],
+    lForearm: [-28, 0, 0], rForearm: [-28, 0, 0],
   },
   // estirada: brazos por encima de la cabeza, una pierna recogida (el lado lo da el giro del cuerpo)
   dive: {
