@@ -20,7 +20,7 @@ import { MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
 
 const OBJ = process.argv[2];
 const TEX = process.argv[3];
-const OUT = "public/models/player.glb";
+const OUT = process.argv[4] || "public/models/player.glb";
 const S = 0.01; // centímetros → metros
 
 await MeshoptEncoder.ready;
@@ -50,7 +50,7 @@ const BI = Object.fromEntries(BONES.map(([n], i) => [n, i]));
 const PARENT = BONES.map(([, p]) => (p ? BI[p] : -1));
 const CHILDREN = BONES.map((_, i) => PARENT.map((p, j) => (p === i ? j : -1)).filter((j) => j >= 0));
 // radio de mezcla en cada articulación (cm)
-const RADIUS = { hips: 0, spine: 9, chest: 9, neck: 4, head: 4, UpperArm: 6, Forearm: 5, Hand: 3.5, Thigh: 9, Shin: 7, Foot: 4.5 };
+const RADIUS = { hips: 0, spine: 9, chest: 9, neck: 4, head: 4, UpperArm: 6, Forearm: 7, Hand: 3.5, Thigh: 9, Shin: 10, Foot: 4.5 };
 const radius = (b) => RADIUS[b] ?? RADIUS[b.slice(1)] ?? 5;
 
 function boneOf(group) {
@@ -131,8 +131,20 @@ for (const f of faces) {
   const n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
   for (const i of f.v) for (let k = 0; k < 3; k++) VN[i * 3 + k] += n[k];
 }
+// solo se mete la piel que de verdad queda debajo de la tela (a menos de 3 cm de un vértice de ropa):
+// antes se metía todo el grupo, y en la rodilla (ThighBend, sin ropa encima) se abría una costura con la pierna
+const CLOTH_CELL = 0.03;
+const cloth = new Set();
+for (const f of faces)
+  if (f.layer === "SHIRT" || f.layer === "SHORTS")
+    for (const i of f.v) cloth.add(`${Math.floor(V[i * 3] / CLOTH_CELL)},${Math.floor(V[i * 3 + 1] / CLOTH_CELL)},${Math.floor(V[i * 3 + 2] / CLOTH_CELL)}`);
+const underCloth = (i) => {
+  const cx = Math.floor(V[i * 3] / CLOTH_CELL), cy = Math.floor(V[i * 3 + 1] / CLOTH_CELL), cz = Math.floor(V[i * 3 + 2] / CLOTH_CELL);
+  for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) if (cloth.has(`${cx + x},${cy + y},${cz + z}`)) return true;
+  return false;
+};
 const tucked = new Set();
-for (const f of faces) if (f.layer === "BASE" && TUCKED.test(f.group)) for (const i of f.v) tucked.add(i);
+for (const f of faces) if (f.layer === "BASE" && TUCKED.test(f.group)) for (const i of f.v) if (underCloth(i)) tucked.add(i);
 for (const i of tucked) {
   const l = Math.hypot(VN[i * 3], VN[i * 3 + 1], VN[i * 3 + 2]) || 1;
   for (let k = 0; k < 3; k++) V[i * 3 + k] -= (VN[i * 3 + k] / l) * 0.006;
@@ -153,7 +165,48 @@ for (let i = 0; i < vBones.length; i++) {
   }
 }
 const center = (a) => [a[0] / a[3], a[1] / a[3], a[2] / a[3]];
+// Si la malla viene cortada en la articulación (rodilla, cadera: sin vértices compartidos), la articulación
+// es el centro de los vértices del hijo que quedan a menos de 1,5 cm de algún vértice del padre.
+// Sin esto caía en el centro del hueso entero y la pierna se doblaba a mitad de la canilla, abriendo la costura.
+const NEAR_CELL = 0.015;
+const byBone = BONES.map(() => new Map());
+for (let i = 0; i < vBones.length; i++)
+  for (const b of vBones[i]) {
+    const k = `${Math.floor(V[i * 3] / NEAR_CELL)},${Math.floor(V[i * 3 + 1] / NEAR_CELL)},${Math.floor(V[i * 3 + 2] / NEAR_CELL)}`;
+    let c = byBone[b].get(k);
+    if (!c) byBone[b].set(k, (c = []));
+    c.push(i);
+  }
+// pares de vértices que se tocan a través del corte: después se les da el mismo peso para que no se abra
+const SEAM = new Map();
+function seam(b) {
+  const p = PARENT[b];
+  const out = [0, 0, 0, 0];
+  if (p < 0) return out;
+  for (const cell of byBone[b].values())
+    for (const i of cell) {
+      const cx = Math.floor(V[i * 3] / NEAR_CELL), cy = Math.floor(V[i * 3 + 1] / NEAR_CELL), cz = Math.floor(V[i * 3 + 2] / NEAR_CELL);
+      let hit = false;
+      for (let x = -1; x <= 1 && !hit; x++)
+        for (let y = -1; y <= 1 && !hit; y++)
+          for (let z = -1; z <= 1 && !hit; z++)
+            for (const j of byBone[p].get(`${cx + x},${cy + y},${cz + z}`) ?? [])
+              if ((V[i * 3] - V[j * 3]) ** 2 + (V[i * 3 + 1] - V[j * 3 + 1]) ** 2 + (V[i * 3 + 2] - V[j * 3 + 2]) ** 2 < NEAR_CELL * NEAR_CELL) {
+                hit = true;
+                SEAM.set(i, [b, p]);
+                SEAM.set(j, [b, p]);
+                break;
+              }
+      if (hit) {
+        out[0] += V[i * 3]; out[1] += V[i * 3 + 1]; out[2] += V[i * 3 + 2]; out[3]++;
+      }
+    }
+  return out;
+}
 const JOINT = BONES.map(([name], b) => {
+  if (acc[b][3] >= 12) return center(acc[b]);
+  const near = seam(b);
+  if (near[3] >= 12) return center(near);
   if (acc[b][3]) return center(acc[b]);
   if (all[b][3]) return center(all[b]);
   throw new Error(`Sin vértices para el hueso ${name}`);
@@ -196,6 +249,8 @@ const skinW = new Map();
 for (const f of faces)
   if (f.layer === "BASE")
     for (const vi of f.v) if (!skinW.has(vi)) skinW.set(vi, weightsFor([V[vi * 3], V[vi * 3 + 1], V[vi * 3 + 2]], f.bone));
+// los dos lados de un corte (rodilla, cadera) se mueven igual: mitad padre, mitad hijo
+for (const [vi, [b, p]] of SEAM) skinW.set(vi, [[b, 0.5], [p, 0.5]]);
 const CELL = 0.03;
 const grid = new Map();
 const cellKey = (x, y, z) => `${Math.floor(x / CELL)},${Math.floor(y / CELL)},${Math.floor(z / CELL)}`;
@@ -289,7 +344,7 @@ const TEXTURES = {
 };
 const ROUGH = { face: 0.62, torso: 0.62, legs: 0.62, arms: 0.62, mouth: 0.4, eyes: 0.15, shirt: 0.82, shorts: 0.75, socks: 0.9, shoes: 0.5 };
 // cuánto se simplifica cada parte (la ropa trae muchísima densidad)
-const RATIO = { face: 0.35, torso: 0.3, legs: 0.3, arms: 0.3, mouth: 0.5, eyes: 0.5, shirt: 0.12, shorts: 0.2, socks: 0.25, shoes: 0.12 };
+const RATIO = { face: 0.35, torso: 0.3, legs: 0.55, arms: 0.35, mouth: 0.5, eyes: 0.5, shirt: 0.12, shorts: 0.2, socks: 0.4, shoes: 0.12 };
 
 // ── 5. Documento glTF con piel ───────────────────────────────
 const doc = new Document();

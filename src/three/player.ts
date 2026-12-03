@@ -28,18 +28,16 @@ export const POSES = {
     lForearm: [-18, 0, 0], rForearm: [-18, 0, 0],
     spine: [3, 0, 0], head: [-4, 0, 0],
   },
-  // arquero listo, como en una foto de partido: rodillas flexionadas, brazos bajos y adelantados, codos un poco
-  // abiertos y manos a la altura de la cadera, listas para lanzarse. Antes los brazos iban casi horizontales y
-  // doblados hacia arriba, y parecía un cangrejo. Los codos siguen por fuera del cuerpo: si el brazo baja pegado
-  // al torso, de frente el antebrazo parece salir del pecho ("cuatro brazos").
+  // arquero listo, como en una foto de partido: piernas abiertas y rodillas bien flexionadas, torso adelante,
+  // brazos al frente con los codos doblados y las palmas mirando al pateador a la altura del pecho
   ready: {
-    drop: 0.08,
-    spine: [16, 0, 0], chest: [6, 0, 0], head: [-18, 0, 0],
-    lThigh: [-26, 0, -6], rThigh: [-26, 0, 6],
-    lShin: [36, 0, 0], rShin: [36, 0, 0],
-    lFoot: [-10, 0, 0], rFoot: [-10, 0, 0],
-    lUpperArm: [-34, 0, 12], rUpperArm: [-34, 0, -12],
-    lForearm: [-30, 0, -14], rForearm: [-30, 0, 14],
+    drop: 0.13,
+    spine: [20, 0, 0], chest: [8, 0, 0], head: [-26, 0, 0],
+    lThigh: [-40, 0, -10], rThigh: [-40, 0, 10],
+    lShin: [60, 0, 4], rShin: [60, 0, -4],
+    lFoot: [-20, 0, 6], rFoot: [-20, 0, -6],
+    lUpperArm: [-62, -20, -8], rUpperArm: [-62, 20, 8],
+    lForearm: [-40, 0, -10], rForearm: [-40, 0, 10],
   },
   // estirada: brazos por encima de la cabeza, una pierna recogida (el lado lo da el giro del cuerpo)
   dive: {
@@ -169,11 +167,18 @@ export async function loadPlayer(kit: Kit, opts: { gloves?: { palm: string; back
 
   if (opts.gloves) {
     const [gl, gr] = await loadGlovePair(opts.gloves);
-    for (const [g, hand, side] of [[gl, left, 1], [gr, right, -1]] as const) {
-      // el par viene de frente, con los dedos hacia arriba: se gira para seguir la mano (brazo en pose A)
+    // la mano desnuda se encoge dentro del guante (si no, los dedos se asoman por un lado); el punto de agarre
+    // compensa la escala para que el guante quede del tamaño real, con el puño en la muñeca
+    const HS = 0.3;
+    for (const [g, hand, bone, side] of [[gl, left, bones.lHand, 1], [gr, right, bones.rHand, -1]] as const) {
+      bone.scale.setScalar(HS);
+      hand.position.set((side * 0.05) / HS, -0.07 / HS, 0.01 / HS);
+      hand.scale.setScalar(1 / HS);
+      // el par viene de frente con los dedos hacia arriba: se gira sobre su eje para que la palma mire como la
+      // mano, y luego se inclina para seguir el brazo (pose A)
       const h = g.geometry.boundingBox!.getSize(new THREE.Vector3()).y;
       g.scale.setScalar(0.27 / h);
-      g.rotation.set(0, 0, side * (-Math.PI / 2 - 0.75));
+      g.rotation.set(0, (-Math.PI / 2) * side, side * (-Math.PI / 2 - 0.75), "ZYX");
       hand.add(g);
     }
   }
