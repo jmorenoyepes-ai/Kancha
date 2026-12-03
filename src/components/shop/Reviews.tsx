@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Stars } from "./ProductBuy";
 import { formatDate } from "@/lib/format";
+import Btn from "../Btn";
 
 type R = { id: string; rating: number; title: string; body: string; name: string; date: string };
 
@@ -85,9 +86,9 @@ export default function Reviews({ productId, reviews, canReview, logged }: { pro
                 <textarea id="rb" className="input" value={body} onChange={(e) => setBody(e.target.value)} aria-invalid={!!errors.body} />
                 {errors.body && <p className="field-error">{errors.body}</p>}
               </div>
-              <button className="btn btn-primary" disabled={sending}>
-                {sending ? "Enviando…" : "Publicar opinión"}
-              </button>
+              <Btn className="btn btn-primary" pending={sending} pendingLabel="Publicando…">
+                Publicar opinión
+              </Btn>
             </form>
           )}
           <ul className="divide-y divide-line">

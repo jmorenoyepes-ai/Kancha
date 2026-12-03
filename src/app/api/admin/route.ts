@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { revalidateTag } from "next/cache";
 import { getAdmin } from "@/lib/auth";
+import { CATALOG_TAG } from "@/lib/products";
 import { CATEGORIES, LINES, SPORTS } from "@/data/catalog";
 
 const MODELS = ["jersey", "boot", "sneaker", "ball", "glove", "sock", "shinguard", "shorts", "bottle", "bag"] as const;
@@ -76,13 +78,21 @@ function slugify(s: string) {
     .replace(/(^-|-$)/g, "");
 }
 
+// acciones que cambian lo que se ve en la tienda (productos, stock, drops)
+const TOUCHES_CATALOG = new Set(["product.update", "product.create", "order.status", "drop.save", "drop.delete"]);
+
 export async function POST(req: Request) {
   const admin = await getAdmin();
   if (!admin) return fail("No autorizado.", 403);
   const p = await parse(req, schema);
   if ("res" in p) return p.res;
-  const d = p.data;
+  const res = await run(p.data);
+  // el cambio se ve de inmediato en la tienda: la caché del catálogo se vence ya
+  if (res.ok && TOUCHES_CATALOG.has(p.data.action)) revalidateTag(CATALOG_TAG, { expire: 0 });
+  return res;
+}
 
+async function run(d: z.infer<typeof schema>) {
   switch (d.action) {
     case "product.update": {
       // "action" no es un campo del producto: si se manda a la base, Prisma rechaza toda la edición
@@ -109,6 +119,9 @@ export async function POST(req: Request) {
       return ok();
     }
     case "product.create": {
+      // freno a duplicados: el mismo producto (nombre y color) creado hace menos de un minuto es un doble clic
+      const twin = await prisma.product.findFirst({ where: { name: d.name, colorName: d.colorName, createdAt: { gt: new Date(Date.now() - 60_000) } } });
+      if (twin) return fail(`"${d.name}" en ${d.colorName} ya se creó hace un momento.`, 409);
       let slug = slugify(`${d.name}-${d.colorName}`);
       if (await prisma.product.findUnique({ where: { slug } })) slug += "-" + Date.now().toString(36).slice(-4);
       const product = await prisma.product.create({
@@ -184,6 +197,7 @@ export async function POST(req: Request) {
         // un drop nuevo toma el modelo 3D de un producto existente
         const src = d.productSlug ? await prisma.product.findUnique({ where: { slug: d.productSlug } }) : null;
         if (!src) return fail("Elige el producto en el que se basa el drop.", 422, { productSlug: "Elige un producto." });
+        if (await prisma.drop.findFirst({ where: { name: d.name, launchAt: new Date(d.launchAt) } })) return fail("Ese drop ya existe.", 409);
         let slug = slugify(d.name);
         if (await prisma.drop.findUnique({ where: { slug } })) slug += "-" + Date.now().toString(36).slice(-4);
         await prisma.drop.create({ data: { ...data, slug, model: src.model, config: src.config as Prisma.InputJsonValue } });

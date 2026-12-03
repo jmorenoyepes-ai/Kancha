@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { formatCOP, formatDateTime } from "@/lib/format";
 import { useAdmin } from "./useAdmin";
+import Btn from "../Btn";
 
 type Drop = { id: string; name: string; tagline: string; description: string; price: number; units: number; launchAt: string; waitlist: number };
 
@@ -114,9 +115,9 @@ export default function DropEditor({ drop, products }: { drop?: Drop; products: 
         </div>
       )}
       <div className="flex gap-2 sm:col-span-2">
-        <button className="btn btn-primary" disabled={pending}>
+        <Btn className="btn btn-primary" pending={pending} pendingLabel="Guardando drop…">
           {drop ? "Guardar cambios" : "Crear drop"}
-        </button>
+        </Btn>
         <button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>
           Cancelar
         </button>

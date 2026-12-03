@@ -3,6 +3,7 @@ import Link from "next/link";
 import { postJSON } from "@/lib/request";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import Btn from "../Btn";
 
 const SHOW_DEMO = process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_DEMO === "1";
 
@@ -77,9 +78,9 @@ export default function AuthForm({ mode }: { mode: "login" | "register" }) {
             </div>
             {errors.password && <p className="field-error">{errors.password}</p>}
           </div>
-          <button className="btn btn-primary w-full" disabled={sending}>
-            {sending ? "Un momento…" : mode === "login" ? "Ingresar" : "Crear mi cuenta"}
-          </button>
+          <Btn className="btn btn-primary w-full" pending={sending} pendingLabel={mode === "login" ? "Ingresando…" : "Creando tu cuenta…"}>
+            {mode === "login" ? "Ingresar" : "Crear mi cuenta"}
+          </Btn>
         </form>
         <p className="mt-6 text-center text-sm text-chalk-2">
           {mode === "login" ? (

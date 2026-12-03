@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { GAMES, type GameId } from "@/lib/games";
 import ProductImage from "@/components/ProductImage";
@@ -20,12 +21,20 @@ const ART: Record<GameId, { model: string; config: object; how: string[] }> = {
   },
 };
 
-export default async function Juegos() {
-  const boards = await Promise.all(
-    (Object.keys(GAMES) as GameId[]).map((g) =>
-      prisma.gameScore.findMany({ where: { game: g, score: { gt: 0 } }, orderBy: [{ score: "desc" }, { createdAt: "asc" }], take: 5, select: { alias: true, score: true } }),
+// las tablas de posiciones se guardan 30 s: la página abre sin esperar a la base en cada visita
+const getBoards = unstable_cache(
+  () =>
+    Promise.all(
+      (Object.keys(GAMES) as GameId[]).map((g) =>
+        prisma.gameScore.findMany({ where: { game: g, score: { gt: 0 } }, orderBy: [{ score: "desc" }, { createdAt: "asc" }], take: 5, select: { alias: true, score: true } }),
+      ),
     ),
-  );
+  ["juegos-tablas-v1"],
+  { revalidate: 30 },
+);
+
+export default async function Juegos() {
+  const boards = await getBoards();
   return (
     <div className="wrap pt-[calc(var(--nav-h)+48px)]">
       <p className="eyebrow">Juegos KANCHA</p>

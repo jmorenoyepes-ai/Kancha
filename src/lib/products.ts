@@ -1,5 +1,6 @@
 import "server-only";
 import type { Product, Variant } from "@prisma/client";
+import { unstable_cache } from "next/cache";
 import { prisma } from "./prisma";
 import type { CardProduct } from "@/components/ProductCard";
 
@@ -45,3 +46,32 @@ export async function cards(where: Parameters<typeof prisma.product.findMany>[0]
   const colors = await groupColors(list);
   return list.map((p) => toCard(p, colors));
 }
+
+/** Etiqueta del catálogo en caché: se invalida al editar productos, crear drops o vender (cambia el stock). */
+export const CATALOG_TAG = "catalogo";
+
+/**
+ * Tarjetas de producto con caché compartida entre visitas. Antes cada clic esperaba 2 a 4 consultas
+ * seguidas a la base; ahora la tienda y el inicio salen de la caché y se refrescan al cambiar el catálogo.
+ */
+export const cachedCards = unstable_cache(cards, ["cards-v1"], { tags: [CATALOG_TAG], revalidate: 600 });
+
+/** Tallas con stock, para los filtros de la tienda. */
+export const cachedSizes = unstable_cache(
+  async () => (await prisma.variant.findMany({ where: { stock: { gt: 0 }, product: { active: true } }, distinct: ["size"], select: { size: true } })).map((r) => r.size),
+  ["sizes-v1"],
+  { tags: [CATALOG_TAG], revalidate: 600 },
+);
+
+/** Datos del inicio: total de productos activos y el próximo drop (con la fecha como texto, porque la caché guarda JSON). */
+export const cachedHome = unstable_cache(
+  async () => {
+    const [total, drop] = await Promise.all([
+      prisma.product.count({ where: { active: true } }),
+      prisma.drop.findFirst({ where: { launchAt: { gt: new Date() } }, orderBy: { launchAt: "asc" }, include: { _count: { select: { waitlist: true } } } }),
+    ]);
+    return { total, drop: drop ? { ...drop, launchAt: drop.launchAt.toISOString() } : null };
+  },
+  ["home-v1"],
+  { tags: [CATALOG_TAG], revalidate: 300 },
+);

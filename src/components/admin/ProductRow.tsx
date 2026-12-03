@@ -4,6 +4,7 @@ import { useState } from "react";
 import { formatCOP } from "@/lib/format";
 import ProductImage from "../ProductImage";
 import { useAdmin } from "./useAdmin";
+import Btn from "../Btn";
 
 type P = {
   id: string;
@@ -121,21 +122,23 @@ export default function ProductRow({ p }: { p: P }) {
                 <label htmlFor={`nq-${p.id}`}>Stock</label>
                 <input id={`nq-${p.id}`} className="input !w-24" inputMode="numeric" value={newSize.stock} onChange={(e) => setNewSize({ ...newSize, stock: e.target.value.replace(/D/g, "") })} />
               </div>
-              <button
+              <Btn
                 className="btn btn-ghost"
-                disabled={pending || !newSize.size.trim() || sizeExists}
+                pending={pending}
+                disabled={!newSize.size.trim() || sizeExists}
                 onClick={async () => {
                   const d = await act({ action: "product.update", id: p.id, addSizes: [{ size: newSize.size.trim().toUpperCase(), stock: +newSize.stock || 0 }] }, "Talla agregada");
                   if (!d?.error) setNewSize({ size: "", stock: "0" });
                 }}
               >
                 Agregar talla
-              </button>
+              </Btn>
               {sizeExists && <p className="w-full text-xs text-[#e07a86]">Esa talla ya existe.</p>}
             </div>
-            <button
+            <Btn
               className="btn btn-primary mt-4"
-              disabled={pending}
+              pending={pending}
+              pendingLabel="Guardando producto…"
               onClick={() =>
                 act(
                   {
@@ -151,7 +154,7 @@ export default function ProductRow({ p }: { p: P }) {
               }
             >
               Guardar cambios
-            </button>
+            </Btn>
           </div>
         </div>
       )}

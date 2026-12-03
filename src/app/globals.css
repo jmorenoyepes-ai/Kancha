@@ -138,6 +138,59 @@ html.lenis body {
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+/* Botón cargando: el texto se desenfoca y aparece el guayo pateando (componente Btn) */
+.btn { position: relative; }
+.btn-label {
+  display: inline-flex;
+  align-items: center;
+  gap: inherit;
+  transition: opacity 160ms var(--ease-out-quint), filter 160ms var(--ease-out-quint), transform 160ms var(--ease-out-quint);
+}
+.btn[data-pending] { cursor: progress; opacity: 1; }
+.btn[data-pending] .btn-label { opacity: 0; filter: blur(4px); transform: scale(0.94); }
+.btn-loader {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  --kick-detail: currentColor;
+  animation: btn-loader-in 200ms var(--ease-out-quint) both;
+}
+.btn-primary .btn-loader, .btn-gold .btn-loader { --kick-detail: var(--color-chalk); }
+@keyframes btn-loader-in {
+  from { opacity: 0; transform: translateY(4px) scale(0.92); }
+}
+
+/* Guayo que patea: 1,1 s por patada; el balón sale con efecto y vuelve a su sitio */
+.kick-boot {
+  transform-box: fill-box;
+  transform-origin: 40% 0%;
+  animation: kick-boot 1.1s var(--ease-in-out-strong) infinite;
+}
+.kick-ball {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: kick-ball 1.1s linear infinite;
+}
+@keyframes kick-boot {
+  0%, 100% { transform: rotate(28deg); }
+  34% { transform: rotate(-14deg); }
+  48% { transform: rotate(-6deg); }
+}
+@keyframes kick-ball {
+  0%, 30% { transform: translate(0, 0) rotate(0deg); opacity: 1; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+  66% { transform: translate(17px, -6px) rotate(320deg); opacity: 1; }
+  80% { transform: translate(20px, -1px) rotate(380deg); opacity: 0; }
+  81% { transform: translate(-6px, 0) rotate(0deg); opacity: 0; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+  100% { transform: translate(0, 0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* sin patada: el guayo y el balón quietos, solo un parpadeo suave de opacidad */
+  .kick-boot, .kick-ball { animation: none; transform: none; }
+  .kick { animation: kick-pulse 1.2s ease-in-out infinite alternate !important; animation-duration: 1.2s !important; animation-iteration-count: infinite !important; }
+  @keyframes kick-pulse { from { opacity: 0.45; } }
+}
 .btn-primary {
   background: var(--color-chalk);
   color: var(--color-night);
@@ -434,4 +487,9 @@ select.input {
   color: var(--color-chalk);
   font-weight: 600;
   background: var(--color-night-2);
+}
+
+/* Pantalla de carga entre páginas: entra con retraso para no parpadear si la página llega rápido */
+@keyframes route-in {
+  from { opacity: 0; transform: translateY(6px); }
 }

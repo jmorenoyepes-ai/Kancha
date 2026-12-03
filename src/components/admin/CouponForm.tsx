@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useAdmin } from "./useAdmin";
+import Btn from "../Btn";
 
 export default function CouponForm() {
   const { act, pending } = useAdmin();
@@ -55,9 +56,9 @@ export default function CouponForm() {
         <label htmlFor="cp-days">Vence en (días)</label>
         <input id="cp-days" className="input" inputMode="numeric" value={f.days} placeholder="Sin vencimiento" onChange={(e) => setF({ ...f, days: e.target.value.replace(/\D/g, "").slice(0, 3) })} />
       </div>
-      <button className="btn btn-gold lg:col-span-7 lg:justify-self-start" disabled={pending || !f.code}>
+      <Btn className="btn btn-gold lg:col-span-7 lg:justify-self-start" pending={pending} disabled={!f.code} pendingLabel="Creando cupón…">
         Crear cupón
-      </button>
+      </Btn>
     </form>
   );
 }

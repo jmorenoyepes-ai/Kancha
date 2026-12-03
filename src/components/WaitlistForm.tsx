@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { postJSON } from "@/lib/request";
+import Btn from "./Btn";
 
 export default function WaitlistForm({ dropId }: { dropId: string }) {
   const [email, setEmail] = useState("");
@@ -25,9 +26,9 @@ export default function WaitlistForm({ dropId }: { dropId: string }) {
       </label>
       <div className="mt-2 flex gap-2">
         <input id={`wl-${dropId}`} type="email" className="input flex-1" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@correo.com" aria-invalid={!!state.error} />
-        <button className="btn btn-gold" disabled={state.sending}>
+        <Btn className="btn btn-gold" pending={state.sending} pendingLabel="Anotándote…">
           Entrar a la lista
-        </button>
+        </Btn>
       </div>
       {state.error && <p className="field-error mt-2">{state.error}</p>}
     </form>

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { postJSON } from "@/lib/request";
+import Btn from "./Btn";
 
 const TOPICS = ["Un pedido", "Cambio o devolución", "Pedido de club", "Personalización", "Otro"];
 
@@ -57,9 +58,9 @@ export default function ContactForm() {
         <textarea id="ct-msg" className="input" value={f.message} onChange={(e) => setF({ ...f, message: e.target.value })} aria-invalid={!!errors.message} />
         {errors.message && <p className="field-error">{errors.message}</p>}
       </div>
-      <button className="btn btn-primary" disabled={state === "sending"}>
-        {state === "sending" ? "Enviando…" : "Enviar mensaje"}
-      </button>
+      <Btn className="btn btn-primary" pending={state === "sending"} pendingLabel="Enviando mensaje…">
+        Enviar mensaje
+      </Btn>
     </form>
   );
 }

@@ -9,7 +9,7 @@ gsap.registerPlugin(ScrollTrigger, SplitText);
 
 // Coreografía de entrada de toda la web, declarada con atributos en el HTML:
 //
-//   data-hero="eyebrow|title|sub|body|cta"  entrada del hero (una sola vez al cargar)
+//   data-hero="eyebrow|title|sub|body|cta|ghost|aside"  entrada del hero (una sola vez al cargar)
 //   data-split                              titular que sube línea por línea al entrar en pantalla
 //   data-reveal                             bloque que aparece subiendo un poco
 //   data-stagger                            grilla: los hijos entran como una ola (pausas que se acortan)
@@ -19,16 +19,36 @@ gsap.registerPlugin(ScrollTrigger, SplitText);
 // Si este componente no llega a montar, una animación CSS de respaldo muestra todo a los 4 s (globals.css).
 
 const EASE = "expo.out";
+
+// Cada elemento se anima una sola vez, y solo cuando React ya lo hidrató: si GSAP lo toca antes
+// (SplitText cambia el texto), React rechaza el HTML del servidor y lo vuelve a pintar oculto.
+// se reinicia en cada navegación (los elementos del layout, como el pie, se vuelven a animar)
+let done = new WeakSet<Element>();
+let added = 0;
+const hydrated = (el: Element) => Object.keys(el).some((k) => k.startsWith("__reactFiber"));
+function fresh<T extends HTMLElement>(sel: string): T[] {
+  return gsap.utils.toArray<T>(sel).filter((el) => !done.has(el) && hydrated(el)).map((el) => (done.add(el), added++, el));
+}
+/** quedan elementos marcados que React aún no hidrata */
+const pending = () => Array.from(document.querySelectorAll("[data-hero],[data-split],[data-reveal],[data-stagger],[data-parallax]")).some((el) => !done.has(el) && !hydrated(el));
 // pausas que se acortan: la ola arranca marcada y termina junta (nunca un metrónomo)
 const WAVE = [0, 0.07, 0.13, 0.18, 0.22, 0.25];
 const waveDelay = (i: number) => WAVE[Math.min(i, WAVE.length - 1)];
 
 function hero() {
-  const q = (k: string) => document.querySelector<HTMLElement>(`[data-hero="${k}"]`);
+  const q = (k: string) => {
+    const el = document.querySelector<HTMLElement>(`[data-hero="${k}"]`);
+    if (!el || done.has(el) || !hydrated(el)) return null;
+    done.add(el);
+    added++;
+    return el;
+  };
+  const titleEl = document.querySelector<HTMLElement>('[data-hero="title"]');
+  if (titleEl && !hydrated(titleEl)) return; // el hero aún no está listo: se reintenta
   const title = q("title");
   // sin titular no hay coreografía de hero: lo marcado se muestra tal cual (nunca queda oculto)
   if (!title) {
-    const marked = document.querySelectorAll("[data-hero]");
+    const marked = fresh("[data-hero]");
     if (marked.length) gsap.set(marked, { autoAlpha: 1 });
     return;
   }
@@ -47,10 +67,16 @@ function hero() {
   if (body) tl.fromTo(body, { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.8 }, 0.4);
   const cta = q("cta");
   if (cta) tl.fromTo(cta, { autoAlpha: 0, y: 6 }, { autoAlpha: 1, y: 0, duration: 0.7 }, 0.48);
+  // la palabra gigante del fondo: decoración, solo aparece despacio detrás de todo
+  const ghost = q("ghost");
+  if (ghost) tl.fromTo(ghost, { autoAlpha: 0 }, { autoAlpha: 1, duration: 1.6, ease: "power1.out" }, 0.1);
+  // datos del costado (producto en escena y próximo drop): llegan al final, juntos
+  const aside = q("aside");
+  if (aside) tl.fromTo(aside, { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.7 }, 0.56);
 }
 
 function splits() {
-  for (const el of gsap.utils.toArray<HTMLElement>("[data-split]")) {
+  for (const el of fresh("[data-split]")) {
     const split = SplitText.create(el, { type: "lines", mask: "lines", linesClass: "split-line" });
     gsap.set(el, { autoAlpha: 1 });
     gsap.from(split.lines, {
@@ -64,14 +90,14 @@ function splits() {
 }
 
 function reveals() {
-  for (const el of gsap.utils.toArray<HTMLElement>("[data-reveal]")) {
+  for (const el of fresh("[data-reveal]")) {
     gsap.fromTo(
       el,
       { autoAlpha: 0, y: 24 },
       { autoAlpha: 1, y: 0, duration: 0.9, ease: EASE, scrollTrigger: { trigger: el, start: "top 90%", once: true } },
     );
   }
-  for (const group of gsap.utils.toArray<HTMLElement>("[data-stagger]")) {
+  for (const group of fresh("[data-stagger]")) {
     const items = Array.from(group.children) as HTMLElement[];
     gsap.set(group, { autoAlpha: 1 });
     // la primera fila sube más; las demás, menos (jerarquía en la ola)
@@ -93,7 +119,7 @@ function reveals() {
 }
 
 function parallax() {
-  for (const el of gsap.utils.toArray<HTMLElement>("[data-parallax]")) {
+  for (const el of fresh("[data-parallax]")) {
     const k = parseFloat(el.dataset.parallax || "0.08");
     gsap.fromTo(
       el,
@@ -109,22 +135,43 @@ export default function MotionDirector() {
     const html = document.documentElement;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     html.classList.add("motion-on");
-    let ctx: gsap.Context | null = null;
+    done = new WeakSet();
+    const ctx = gsap.context(() => {});
     let alive = true;
-    // las líneas se cortan con la fuente final: se espera a que cargue
-    document.fonts.ready.then(() => {
-      if (!alive) return;
-      ctx = gsap.context(() => {
+    let ready = false;
+    let raf = 0;
+    const started = performance.now();
+    const run = () => {
+      raf = 0;
+      if (!alive || !ready) return;
+      added = 0;
+      ctx.add(() => {
         hero();
         splits();
         reveals();
         parallax();
       });
-      ScrollTrigger.refresh();
+      // recalcular posiciones solo si se sumó algo (el observador se dispara con cualquier cambio del DOM)
+      if (added) ScrollTrigger.refresh();
+      // la página puede hidratarse después que el layout (pantalla de carga, streaming): se reintenta unos segundos
+      if (pending() && performance.now() - started < 8000) raf = requestAnimationFrame(run);
+    };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(run);
+    };
+    // contenido que llega después (navegación con pantalla de carga): se anima apenas aparece
+    const mo = new MutationObserver(schedule);
+    mo.observe(document.body, { childList: true, subtree: true });
+    // las líneas se cortan con la fuente final: se espera a que cargue
+    document.fonts.ready.then(() => {
+      ready = true;
+      schedule();
     });
     return () => {
       alive = false;
-      ctx?.revert();
+      mo.disconnect();
+      cancelAnimationFrame(raf);
+      ctx.revert();
     };
   }, [pathname]);
   return null;

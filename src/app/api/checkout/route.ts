@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { cookies } from "next/headers";
+import { revalidateTag } from "next/cache";
+import { CATALOG_TAG } from "@/lib/products";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { fail, ok, parse, emailSchema } from "@/lib/api";
@@ -196,6 +198,8 @@ export async function POST(req: Request) {
       }
     }
     if (!order) throw new Error("ORDER");
+    // el stock cambió: la tienda debe mostrar "agotado" si fue la última unidad
+    revalidateTag(CATALOG_TAG, { expire: 0 });
 
     // 5. Premio: cromos del álbum para cuentas registradas
     let stickers: string[] = [];

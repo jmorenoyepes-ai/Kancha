@@ -10,6 +10,7 @@ import { sfx } from "@/lib/sound";
 import { validateCard } from "@/lib/payments";
 import Summary from "./Summary";
 import { IconLock } from "../icons";
+import Btn from "../Btn";
 
 type Method = "card" | "pse" | "nequi" | "cod";
 type User = { email: string; name: string; phone: string; city: string } | null;
@@ -348,9 +349,9 @@ export default function Checkout({ user }: { user: User }) {
 
         <div className="lg:sticky lg:top-[calc(var(--nav-h)+24px)] lg:self-start">
           <Summary compact>
-            <button className="btn btn-gold mt-6 w-full" disabled={stage !== "idle"}>
+            <Btn className="btn btn-gold mt-6 w-full" pending={stage !== "idle"} pendingLabel="Procesando el pago…">
               <IconLock size={16} /> {method === "cod" ? "Confirmar pedido" : `Pagar ${formatCOP(total)}`}
-            </button>
+            </Btn>
             <p className="mt-3 text-center text-xs text-mute">Al pagar aceptas los términos de la tienda. Datos de pago no se guardan.</p>
           </Summary>
         </div>

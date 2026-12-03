@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { CATEGORIES, LINES } from "@/data/catalog";
 import ProductImage from "../ProductImage";
 import { useAdmin } from "./useAdmin";
+import Btn from "../Btn";
 
 const MODELS = [
   { id: "jersey", label: "Camiseta", sizes: ["S", "M", "L", "XL", "XXL"] },
@@ -140,9 +141,9 @@ export default function NewProduct() {
       <div>
         <ProductImage model={f.model} config={config} alt="Vista previa" eager className="aspect-square rounded-2xl bg-night-2" />
         <div className="mt-4 flex gap-2">
-          <button className="btn btn-primary flex-1" disabled={pending}>
+          <Btn className="btn btn-primary flex-1" pending={pending} pendingLabel="Creando producto…">
             Crear
-          </button>
+          </Btn>
           <button type="button" className="btn btn-ghost" onClick={() => setOpen(false)}>
             Cancelar
           </button>

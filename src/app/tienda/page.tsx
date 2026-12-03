@@ -3,8 +3,7 @@ import { Suspense } from "react";
 import type { Prisma } from "@prisma/client";
 import ProductCard from "@/components/ProductCard";
 import ShopFilters from "@/components/shop/ShopFilters";
-import { cards } from "@/lib/products";
-import { prisma } from "@/lib/prisma";
+import { cachedCards, cachedSizes } from "@/lib/products";
 import { CATEGORIES, SPORTS } from "@/data/catalog";
 
 export const dynamic = "force-dynamic";
@@ -51,15 +50,10 @@ export default async function Tienda({ searchParams }: { searchParams: Promise<S
           ? [{ isNew: "desc" }, { createdAt: "desc" }]
           : [{ featured: "desc" }, { createdAt: "asc" }];
 
-  const [list, sizeRows] = await Promise.all([
-    cards({ where, orderBy }),
-    prisma.variant.findMany({ where: { stock: { gt: 0 }, product: { active: true } }, distinct: ["size"], select: { size: true } }),
-  ]);
+  const [list, sizeRows] = await Promise.all([cachedCards({ where, orderBy }), cachedSizes()]);
   // tallas reales con stock, en orden lógico: ropa, números, únicas
   const ORDER = ["XS", "S", "M", "L", "XL", "XXL", "S/M", "L/XL"];
-  const sizes = sizeRows
-    .map((r) => r.size)
-    .sort((a, b) => {
+  const sizes = [...sizeRows].sort((a, b) => {
       const ia = ORDER.indexOf(a), ib = ORDER.indexOf(b);
       if (ia >= 0 || ib >= 0) return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
       const na = parseFloat(a), nb = parseFloat(b);

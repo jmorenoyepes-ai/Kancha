@@ -8,6 +8,7 @@ import type { JerseyConfig, JerseyPattern } from "@/three/types";
 import { formatCOP } from "@/lib/format";
 import { SHORTS_ADD, SOCKS_ADD, TEAM_TIERS, teamPrice } from "@/lib/team";
 import { IconPlus, IconTrash } from "../icons";
+import Btn from "../Btn";
 
 const ProductViewer = dynamic(() => import("../three/ProductViewer"), { ssr: false, loading: () => <div className="skeleton h-full w-full" /> });
 
@@ -315,9 +316,9 @@ export default function TeamBuilder({ user }: { user: { name: string; email: str
               <p className="display text-5xl tabular-nums">{formatCOP(total)}</p>
               {next && <p className="text-sm text-gold">Con {next.min - players.length} jugadores más, cada camiseta baja a {formatCOP(next.unit)}.</p>}
             </div>
-            <button className="btn btn-gold" disabled={sending || players.length < 8}>
-              {players.length < 8 ? `Faltan ${8 - players.length} jugadores` : sending ? "Enviando…" : "Enviar pedido del club"}
-            </button>
+            <Btn className="btn btn-gold" pending={sending} disabled={players.length < 8} pendingLabel="Enviando pedido…">
+              {players.length < 8 ? `Faltan ${8 - players.length} jugadores` : "Enviar pedido del club"}
+            </Btn>
           </div>
         </div>
       </section>

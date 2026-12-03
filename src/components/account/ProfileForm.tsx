@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import Btn from "../Btn";
 
 async function post(body: object) {
   try {
@@ -71,9 +72,9 @@ export default function ProfileForm({ user }: { user: { name: string; phone: str
           </div>
         </div>
         <p className="text-xs text-mute">Usamos el celular y la ciudad para llenar el checkout más rápido.</p>
-        <button className="btn btn-primary" disabled={busy === "profile"}>
-          {busy === "profile" ? "Guardando…" : "Guardar datos"}
-        </button>
+        <Btn className="btn btn-primary" pending={busy === "profile"} pendingLabel="Guardando…">
+          Guardar datos
+        </Btn>
       </form>
 
       <form onSubmit={savePassword} className="space-y-4 rounded-[24px] border border-line bg-night-2 p-6" noValidate>
@@ -90,9 +91,9 @@ export default function ProfileForm({ user }: { user: { name: string; phone: str
             {errors.next && <p className="field-error">{errors.next}</p>}
           </div>
         </div>
-        <button className="btn btn-ghost" disabled={busy === "password" || !pw.current || !pw.next}>
-          {busy === "password" ? "Cambiando…" : "Cambiar contraseña"}
-        </button>
+        <Btn className="btn btn-ghost" pending={busy === "password"} disabled={!pw.current || !pw.next} pendingLabel="Cambiando contraseña…">
+          Cambiar contraseña
+        </Btn>
       </form>
     </div>
   );

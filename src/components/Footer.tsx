@@ -4,6 +4,7 @@ import { postJSON } from "@/lib/request";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import Btn from "./Btn";
 
 
 const COLS = [
@@ -80,9 +81,9 @@ export default function Footer() {
               placeholder="tu@correo.com"
               className="input flex-1"
             />
-            <button className="btn btn-primary" disabled={sending}>
+            <Btn className="btn btn-primary" pending={sending} pendingLabel="Suscribiendo…">
               Avisarme
-            </button>
+            </Btn>
           </form>
           <p className="mt-2 text-xs text-mute">Un correo antes de cada lanzamiento. Nada más.</p>
         </div>
