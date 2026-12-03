@@ -173,13 +173,16 @@ export async function loadPlayer(kit: Kit, opts: { gloves?: { palm: string; back
     const HS = 0.3;
     for (const [g, hand, bone, side] of [[gl, left, bones.lHand, 1], [gr, right, bones.rHand, -1]] as const) {
       bone.scale.setScalar(HS);
-      hand.position.set((side * 0.05) / HS, -0.07 / HS, 0.01 / HS);
+      // el guante sigue la línea del antebrazo (del codo a la muñeca, sacada del esqueleto): así la muñeca queda
+      // recta en vez de quebrada. Los huesos parten alineados con el mundo, así que esa dirección sirve tal cual.
+      const d = rest[side === 1 ? "lHand" : "rHand"].clone().normalize();
+      hand.position.copy(d).multiplyScalar(0.1 / HS);
       hand.scale.setScalar(1 / HS);
-      // el par viene de frente con los dedos hacia arriba: se gira sobre su eje para que la palma mire como la
-      // mano, y luego se inclina para seguir el brazo (pose A)
+      hand.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
+      // el par viene con los dedos hacia arriba: media vuelta sobre su eje deja las palmas al frente y los pulgares arriba
       const h = g.geometry.boundingBox!.getSize(new THREE.Vector3()).y;
       g.scale.setScalar(0.27 / h);
-      g.rotation.set(0, (-Math.PI / 2) * side, side * (-Math.PI / 2 - 0.75), "ZYX");
+      g.rotation.set(0, Math.PI, 0);
       hand.add(g);
     }
   }
