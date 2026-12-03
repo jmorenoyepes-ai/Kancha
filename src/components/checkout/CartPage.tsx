@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useCart } from "@/lib/cart";
+import { useStock } from "@/lib/useStock";
 import { formatCOP } from "@/lib/format";
 import ProductImage from "../ProductImage";
 import Summary from "./Summary";
@@ -9,6 +10,7 @@ import { IconMinus, IconPlus, IconTrash } from "../icons";
 
 export default function CartPage() {
   const { items, setQty, remove } = useCart();
+  const { problem, maxFor, blocked } = useStock(items);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   if (!mounted) return <div className="min-h-svh" />;
@@ -49,13 +51,18 @@ export default function CartPage() {
                     </div>
                     <p className="shrink-0 font-semibold tabular-nums">{formatCOP(i.price * i.qty)}</p>
                   </div>
+                  {problem(i) && (
+                    <p role="alert" className="mt-2 text-sm font-semibold text-[#e07a86]">
+                      {problem(i)}
+                    </p>
+                  )}
                   <div className="mt-auto flex items-center justify-between pt-4">
                     <div className="flex items-center rounded-full border border-line">
                       <button className="flex size-11 items-center justify-center rounded-full active:scale-90 disabled:opacity-30" onClick={() => setQty(i.key, i.qty - 1)} disabled={i.qty <= 1} aria-label="Quitar una unidad">
                         <IconMinus size={16} />
                       </button>
                       <span className="w-8 text-center tabular-nums">{i.qty}</span>
-                      <button className="flex size-11 items-center justify-center rounded-full active:scale-90 disabled:opacity-30" onClick={() => setQty(i.key, i.qty + 1)} disabled={i.qty >= 10} aria-label="Agregar una unidad">
+                      <button className="flex size-11 items-center justify-center rounded-full active:scale-90 disabled:opacity-30" onClick={() => setQty(i.key, i.qty + 1)} disabled={i.qty >= maxFor(i)} aria-label="Agregar una unidad">
                         <IconPlus size={16} />
                       </button>
                     </div>
@@ -69,9 +76,13 @@ export default function CartPage() {
           </ul>
           <div className="lg:sticky lg:top-[calc(var(--nav-h)+24px)] lg:self-start">
             <Summary>
-              <Link href="/checkout" className="btn btn-gold mt-6 w-full">
-                Ir a pagar
-              </Link>
+              {blocked ? (
+                <p className="mt-6 rounded-2xl border border-line p-4 text-sm text-chalk-2">Revisa los productos marcados en rojo para poder pagar.</p>
+              ) : (
+                <Link href="/checkout" className="btn btn-gold mt-6 w-full">
+                  Ir a pagar
+                </Link>
+              )}
               <Link href="/tienda" className="btn btn-ghost mt-2 w-full">
                 Seguir comprando
               </Link>
