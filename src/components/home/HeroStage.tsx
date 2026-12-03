@@ -8,6 +8,8 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Dust, Floodlight, Pitch, StudioEnv, useInView, useProductModel, useReducedMotion } from "../three/shared";
 import { sfx } from "@/lib/sound";
 import { IconArrow, IconReturn, IconTruck } from "../icons";
+import Countdown from "../Countdown";
+import { formatCOP } from "@/lib/format";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -15,7 +17,9 @@ const BALL = { kind: "soccer", primary: "#efe4cf", secondary: "#151515", seam: "
 const PITCH_Y = -1.6;
 const R = 1.05;
 
-type Shared = { progress: number; pointer: THREE.Vector2; mobile: boolean };
+type Shared = { progress: number; pointer: THREE.Vector2; mobile: boolean; ball: THREE.Vector3; scale: number };
+export type HeroBoot = { slug: string; name: string; colorName: string; price: number; config: Record<string, unknown> };
+export type HeroDrop = { slug: string; name: string; launchAt: string };
 
 function Ball({ shared, reduce }: { shared: React.MutableRefObject<Shared>; reduce: boolean }) {
   const obj = useProductModel("ball", BALL, R * 2);
@@ -46,7 +50,7 @@ function Ball({ shared, reduce }: { shared: React.MutableRefObject<Shared>; redu
     const { progress, pointer, mobile } = shared.current;
 
     // en celular el balón es más pequeño para que tenga espacio de rodar arriba del texto
-    const sc = mobile ? 0.62 : 1;
+    const sc = mobile ? 0.62 : 0.8;
     const r = R * sc;
     g.scale.setScalar(sc);
 
@@ -71,17 +75,19 @@ function Ball({ shared, reduce }: { shared: React.MutableRefObject<Shared>; redu
     // recorrido con el scroll: de la derecha (hero) a la izquierda (reglas de la casa);
     // en celular rueda de lado a lado por la franja de arriba, encima del texto
     const t = THREE.MathUtils.smoothstep(progress, mobile ? 0.05 : 0.15, mobile ? 0.75 : 0.85);
-    const startX = mobile ? 0.75 : 2.1;
+    const startX = mobile ? 0.2 : 1.75;
     const endX = mobile ? -0.75 : -2.3;
     const x = THREE.MathUtils.lerp(startX, endX, t);
     const z = THREE.MathUtils.lerp(0, mobile ? 0.3 : 0.6, t);
     const prevX = g.position.x;
     g.position.x = THREE.MathUtils.damp(g.position.x, x, 6, dt);
     g.position.z = THREE.MathUtils.damp(g.position.z, z, 6, dt);
-    const lift = mobile ? THREE.MathUtils.lerp(2.55, 2.35, t) : 0;
+    const lift = mobile ? THREE.MathUtils.lerp(2.15, 2.35, t) : 0;
     g.position.y = p.y + lift;
 
     // rodar de verdad: el giro corresponde a la distancia recorrida
+    shared.current.ball.copy(g.position);
+    shared.current.scale = sc;
     const dx = g.position.x - prevX;
     s.rotation.z -= dx / r;
 
@@ -119,6 +125,58 @@ function Ball({ shared, reduce }: { shared: React.MutableRefObject<Shared>; redu
   );
 }
 
+const BOOT_SIZE = 2.5;
+const ease = THREE.MathUtils.smoothstep;
+
+/**
+ * Guayo KANCHA pisando el balón (la pose de la foto de producto). Al bajar, toma impulso y patea:
+ * el contacto coincide con el momento en que el balón empieza a rodar hacia la izquierda.
+ */
+function Boot({ shared, reduce, config }: { shared: React.MutableRefObject<Shared>; reduce: boolean; config: Record<string, unknown> }) {
+  const obj = useProductModel("boot", config, BOOT_SIZE);
+  const group = useRef<THREE.Group>(null);
+  // alto del guayo: la suela se apoya justo encima del balón
+  const half = useMemo(() => (obj ? new THREE.Box3().setFromObject(obj).getSize(new THREE.Vector3()).y / 2 : 0.5), [obj]);
+  const t0 = useRef(0);
+
+  useFrame((state, rawDt) => {
+    const g = group.current;
+    if (!g) return;
+    const dt = Math.min(rawDt, 1 / 30);
+    const { progress, ball, scale: sc, mobile } = shared.current;
+    t0.current += dt;
+    // la pose sigue al balón: la suela delantera sobre la parte de arriba
+    // la punta (hacia la izquierda) pisa el balón y el talón queda arriba, como en una foto de producto
+    const rest = new THREE.Vector3(ball.x + 0.55 * sc, ball.y + (R + half - 0.2) * sc, ball.z + 0.05);
+    g.scale.setScalar(sc);
+    if (reduce) {
+      // sin movimiento: pisa el balón y desaparece cuando el balón empieza a rodar
+      g.position.copy(rest);
+      g.rotation.set(0.05, Math.PI + 0.5, -0.2);
+      g.visible = progress < 0.12;
+      return;
+    }
+    // impulso (0 a 0,07): el talón sube y el pie se va atrás · patada (0,07 a 0,15): barre hacia la izquierda y sale
+    const wind = ease(progress, 0.0, 0.07);
+    const swing = ease(progress, 0.07, 0.17);
+    const breathe = Math.sin(t0.current * 1.3) * 0.015 * (1 - wind);
+    g.position.set(
+      rest.x + (wind * 0.4 - swing * (mobile ? 3.2 : 5.5)) * sc,
+      rest.y + breathe + (wind * 0.45 + swing * 2.2) * sc,
+      rest.z + swing * 1.2,
+    );
+    g.rotation.set(0.05, Math.PI + 0.5 - swing * 0.3, -0.2 + wind * 0.7 - swing * 1.1);
+    g.visible = swing < 0.999;
+  });
+
+  if (!obj) return null;
+  return (
+    <group ref={group}>
+      <primitive object={obj} />
+    </group>
+  );
+}
+
 function CameraRig({ shared }: { shared: React.MutableRefObject<Shared> }) {
   const { camera } = useThree();
   useFrame((_, dt) => {
@@ -135,11 +193,11 @@ function CameraRig({ shared }: { shared: React.MutableRefObject<Shared> }) {
   return null;
 }
 
-export default function HeroStage() {
+export default function HeroStage({ boot, drop }: { boot?: HeroBoot | null; drop?: HeroDrop | null }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [stageRef, inView] = useInView<HTMLDivElement>("0px");
   const reduce = useReducedMotion();
-  const shared = useRef<Shared>({ progress: 0, pointer: new THREE.Vector2(), mobile: false });
+  const shared = useRef<Shared>({ progress: 0, pointer: new THREE.Vector2(), mobile: false, ball: new THREE.Vector3(2.1, PITCH_Y + R, 0), scale: 1 });
   const heroText = useRef<HTMLDivElement>(null);
 
   // en celular el texto sube por encima del balón: se desvanece mientras sale, así el balón rueda limpio
@@ -182,16 +240,24 @@ export default function HeroStage() {
 
   return (
     <section ref={wrap} className="relative h-[200svh]" aria-label="Presentación">
-      <div ref={stageRef} className="sticky top-0 h-svh overflow-hidden">
+      <div ref={stageRef} className="sticky top-0 h-svh overflow-hidden bg-night">
+        {/* la marca, gigante y solo en contorno, detrás de la escena */}
+        <p
+          data-hero="ghost"
+          aria-hidden
+          className="display pointer-events-none absolute inset-x-0 top-[10svh] select-none text-center text-[34vw] leading-[0.8] tracking-[-0.02em] text-transparent md:top-[9svh] md:text-[25vw]"
+          style={{ WebkitTextStroke: "1.5px rgba(242,232,213,0.16)" }}
+        >
+          KANCHA
+        </p>
         <Canvas
           className="!absolute inset-0"
           dpr={[1, 1.75]}
           shadows="percentage"
           frameloop={inView ? "always" : "never"}
           camera={{ position: [0, 0.7, 7.2], fov: 34 }}
-          gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1 }}
+          gl={{ antialias: true, alpha: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1 }}
         >
-          <color attach="background" args={["#07100b"]} />
           <fog attach="fog" args={["#07100b", 9, 24]} />
           <StudioEnv intensity={0.35} />
           <ambientLight intensity={0.15} />
@@ -203,6 +269,7 @@ export default function HeroStage() {
           <Pitch y={PITCH_Y} />
           <Dust />
           <Ball shared={shared} reduce={reduce} />
+          {boot && <Boot shared={shared} reduce={reduce} config={boot.config} />}
           <CameraRig shared={shared} />
         </Canvas>
         {/* viñeta para legibilidad del texto */}
@@ -220,7 +287,7 @@ export default function HeroStage() {
       <div aria-hidden className="pointer-events-none sticky top-0 -mt-[100svh] h-svh bg-gradient-to-t from-night via-night/70 via-45% to-transparent to-70% md:hidden" />
       <div className="relative z-10 -mt-[100svh]">
         {/* Pantalla 1: hero */}
-        <div className="wrap flex h-svh flex-col justify-end pb-[12svh] md:justify-center md:pb-0">
+        <div className="wrap relative flex h-svh flex-col justify-end pb-[12svh] md:justify-center md:pb-0">
           <div ref={heroText} className="max-w-[640px]">
             <p data-hero="eyebrow" className="eyebrow">Temporada 26/27 · Envío gratis desde $250.000</p>
             <h1 className="display mt-5 text-[clamp(2.6rem,8.4vw,7.6rem)]">
@@ -240,6 +307,38 @@ export default function HeroStage() {
               </Link>
             </div>
           </div>
+
+          {/* barra inferior: el guayo que está en escena y el próximo drop (datos reales de la tienda) */}
+          {(boot || drop) && (
+            <div
+              data-hero="aside"
+              className="absolute bottom-[5svh] right-[calc((100vw-var(--wrap))/2)] hidden items-stretch divide-x divide-line/80 overflow-hidden rounded-[22px] border border-line/80 bg-night/70 backdrop-blur-md lg:flex"
+            >
+              {boot && (
+                <Link href={`/producto/${boot.slug}`} className="group flex items-center gap-4 px-6 py-4 transition-colors duration-200 hover:bg-night-3/60">
+                  <span>
+                    <span className="eyebrow block !text-mute">En la cancha</span>
+                    <span className="mt-1 block font-semibold">
+                      {boot.name} · {boot.colorName}
+                    </span>
+                    <span className="text-sm tabular-nums text-chalk-2">{formatCOP(boot.price)}</span>
+                  </span>
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-chalk text-night transition-transform duration-200 group-hover:translate-x-0.5">
+                    <IconArrow size={18} />
+                  </span>
+                </Link>
+              )}
+              {drop && (
+                <Link href="/drops" className="group flex items-center gap-5 px-6 py-4 transition-colors duration-200 hover:bg-night-3/60">
+                  <span>
+                    <span className="eyebrow block !text-gold">Próximo drop</span>
+                    <span className="mt-1 block max-w-[11rem] font-semibold leading-snug">{drop.name}</span>
+                  </span>
+                  <Countdown to={drop.launchAt} compact />
+                </Link>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Pantalla 2: reglas de la casa (el balón rueda a la izquierda) */}

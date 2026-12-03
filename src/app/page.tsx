@@ -6,8 +6,7 @@ import ProductCard from "@/components/ProductCard";
 import ProductImage from "@/components/ProductImage";
 import Countdown from "@/components/Countdown";
 import { IconArrow } from "@/components/icons";
-import { cards } from "@/lib/products";
-import { prisma } from "@/lib/prisma";
+import { cachedCards, cachedHome } from "@/lib/products";
 import { formatCOP } from "@/lib/format";
 import { TEAM_TIERS } from "@/lib/team";
 import { STICKERS } from "@/data/album";
@@ -19,15 +18,21 @@ export const dynamic = "force-dynamic";
 const CATS = CATEGORY_TILES;
 
 export default async function Home() {
-  const [featured, drop, total] = await Promise.all([
-    cards({ where: { active: true, featured: true }, orderBy: { createdAt: "asc" }, take: 8 }),
-    prisma.drop.findFirst({ where: { launchAt: { gt: new Date() } }, orderBy: { launchAt: "asc" }, include: { _count: { select: { waitlist: true } } } }),
-    prisma.product.count({ where: { active: true } }),
+  const [featured, { drop, total }, [heroBoot]] = await Promise.all([
+    cachedCards({ where: { active: true, featured: true }, orderBy: { createdAt: "asc" }, take: 8 }),
+    cachedHome(),
+    // el guayo del hero: el Origen Élite negro y lima resalta sobre la cancha de noche; si no está, cualquier guayo activo
+    cachedCards({ where: { active: true, model: "boot", slug: "origen-elite-fg-noche" }, take: 1 }).then((r) =>
+      r.length ? r : cachedCards({ where: { active: true, model: "boot" }, orderBy: { featured: "desc" }, take: 1 }),
+    ),
   ]);
 
   return (
     <>
-      <HeroStage />
+      <HeroStage
+        boot={heroBoot ? { slug: heroBoot.slug, name: heroBoot.name, colorName: heroBoot.colorName, price: heroBoot.price, config: heroBoot.config as Record<string, unknown> } : null}
+        drop={drop ? { slug: drop.slug, name: drop.name, launchAt: drop.launchAt } : null}
+      />
 
       {/* Categorías */}
       <section className="wrap py-28" aria-labelledby="cats-title">
@@ -131,7 +136,7 @@ export default async function Home() {
             </h2>
             <p className="mt-4 max-w-md text-lg text-chalk-2">{drop.description}</p>
             <div className="mt-8">
-              <Countdown to={drop.launchAt.toISOString()} />
+              <Countdown to={drop.launchAt} />
             </div>
             <div className="mt-8 flex flex-wrap items-center gap-5">
               <Link href="/drops" className="btn btn-gold">
