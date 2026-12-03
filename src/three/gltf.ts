@@ -50,25 +50,28 @@ export function recolorMaterial(base: THREE.MeshStandardMaterial, colors: Region
   const uLight = { value: new THREE.Color(colors.light) };
   const uDark = { value: new THREE.Color(colors.dark) };
   const uDetail = { value: new THREE.Color(colors.detail) };
+  // cuánto pesa el sombreado horneado del canal azul (1 = tal cual; menos = superficie más pareja)
+  const uShade = { value: 1 };
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uLight = uLight;
     shader.uniforms.uDark = uDark;
     shader.uniforms.uDetail = uDetail;
+    shader.uniforms.uShade = uShade;
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform vec3 uLight;\nuniform vec3 uDark;\nuniform vec3 uDetail;")
+      .replace("#include <common>", "#include <common>\nuniform vec3 uLight;\nuniform vec3 uDark;\nuniform vec3 uDetail;\nuniform float uShade;")
       .replace(
         "#include <map_fragment>",
         `#ifdef USE_MAP
           vec4 kMask = texture2D( map, vMapUv );
           vec3 kColor = mix( uDark, uLight, kMask.r );
           kColor = mix( kColor, uDetail, kMask.g );
-          diffuseColor.rgb *= kColor * kMask.b * 2.0;
+          diffuseColor.rgb *= kColor * mix( 1.0, kMask.b * 2.0, uShade );
         #endif`,
       );
   };
   // cada combinación de colores comparte programa; los uniforms cambian por material
   mat.customProgramCacheKey = () => "kancha-recolor";
-  mat.userData.colors = { uLight, uDark, uDetail };
+  mat.userData.colors = { uLight, uDark, uDetail, uShade };
   return mat;
 }
 

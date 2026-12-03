@@ -16,7 +16,7 @@ const BALL = { kind: "soccer", primary: "#efe4cf", secondary: "#151515", seam: "
 const PITCH_Y = -1.6;
 const R = 1.05;
 
-type Shared = { progress: number; pointer: THREE.Vector2; mobile: boolean; ball: THREE.Vector3; scale: number };
+type Shared = { progress: number; pointer: THREE.Vector2; mobile: boolean; ball: THREE.Vector3; scale: number; landedAt: number; smooth: number };
 export type HeroBoot = { slug: string; name: string; colorName: string; price: number; config: Record<string, unknown> };
 
 function Ball({ shared, reduce }: { shared: React.MutableRefObject<Shared>; reduce: boolean }) {
@@ -40,12 +40,21 @@ function Ball({ shared, reduce }: { shared: React.MutableRefObject<Shared>; redu
     return new THREE.CanvasTexture(c);
   }, []);
 
-  useFrame((_, rawDt) => {
+  useEffect(() => {
+    obj?.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) o.castShadow = o.receiveShadow = true;
+    });
+  }, [obj]);
+
+  useFrame((state, rawDt) => {
     const dt = Math.min(rawDt, 1 / 30);
     const g = group.current, s = spin.current;
     if (!g || !s) return;
     const p = phys.current;
-    const { progress, pointer, mobile } = shared.current;
+    // el progreso del scroll llega con inercia: la patada no salta con cada tirón de la rueda
+    shared.current.smooth = reduce ? shared.current.progress : THREE.MathUtils.damp(shared.current.smooth, shared.current.progress, 3.2, dt);
+    const { smooth: progress, pointer, mobile } = shared.current;
+    if (p.landed && shared.current.landedAt < 0) shared.current.landedAt = state.clock.elapsedTime;
 
     // en celular el balón es más pequeño para que tenga espacio de rodar arriba del texto
     const sc = mobile ? 0.7 : 0.9;
@@ -72,7 +81,8 @@ function Ball({ shared, reduce }: { shared: React.MutableRefObject<Shared>; redu
 
     // recorrido con el scroll: del centro (hero, la escena es la protagonista) a la izquierda (reglas de la casa);
     // en celular rueda de lado a lado por la franja de arriba, encima del texto
-    const t = THREE.MathUtils.smoothstep(progress, mobile ? 0.05 : 0.15, mobile ? 0.75 : 0.85);
+    // arranca justo cuando el pie lo golpea (ver Boot)
+    const t = THREE.MathUtils.smoothstep(progress, 0.19, mobile ? 0.8 : 0.9);
     const startX = mobile ? 0.2 : -0.2;
     const endX = mobile ? -0.75 : -2.3;
     const x = THREE.MathUtils.lerp(startX, endX, t);
@@ -91,9 +101,10 @@ function Ball({ shared, reduce }: { shared: React.MutableRefObject<Shared>; redu
 
     // giro en reposo + inclinación hacia el puntero (resorte suave)
     if (!reduce) {
-      s.rotation.y += dt * (p.landed ? 0.35 : 2.2);
-      tilt.current.x = THREE.MathUtils.damp(tilt.current.x, pointer.y * 0.35, 3, dt);
-      tilt.current.y = THREE.MathUtils.damp(tilt.current.y, pointer.x * 0.5, 3, dt);
+      // mientras cae gira; ya en el piso lo frena la suela que lo pisa
+      if (!p.landed) s.rotation.y += dt * 2.2;
+      tilt.current.x = THREE.MathUtils.damp(tilt.current.x, pointer.y * 0.12, 3, dt);
+      tilt.current.y = THREE.MathUtils.damp(tilt.current.y, pointer.x * 0.18, 3, dt);
       g.rotation.x = tilt.current.x;
       g.rotation.y = tilt.current.y;
     }
@@ -142,20 +153,32 @@ const SKIN = "#7a4a30";
 const legMatrix = (len: number, half: number) =>
   new THREE.Matrix4().compose(new THREE.Vector3(-len * 0.2, half * 0.55, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, 0.18)), new THREE.Vector3(1, 1, 0.86));
 
-/** canalé de la media: rayas verticales como relieve (se repiten alrededor de la pierna) */
+/** tejido de la media: canalé redondeado (onda, no rayas duras) con el grano irregular del punto */
 function useRibTexture() {
   return useMemo(() => {
+    const W = 64, H = 64;
     const c = document.createElement("canvas");
-    c.width = 16;
-    c.height = 4;
+    c.width = W;
+    c.height = H;
     const ctx = c.getContext("2d")!;
-    ctx.fillStyle = "#000";
-    ctx.fillRect(0, 0, 16, 4);
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(0, 0, 8, 4);
+    const img = ctx.createImageData(W, H);
+    // semilla fija: el mismo tejido en cada carga
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const rib = 0.5 + 0.5 * Math.cos((x / W) * Math.PI * 2 * 4); // 4 costillas por mosaico
+        const knit = 0.5 + 0.5 * Math.sin((y / H) * Math.PI * 2 * 16 + (x % 16 < 8 ? 0 : Math.PI)); // puntadas
+        const v = 150 + rib * 80 + knit * 14 + (rnd() - 0.5) * 22;
+        const i = (y * W + x) * 4;
+        img.data[i] = img.data[i + 1] = img.data[i + 2] = Math.max(0, Math.min(255, v));
+        img.data[i + 3] = 255;
+      }
+    ctx.putImageData(img, 0, 0);
     const t = new THREE.CanvasTexture(c);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(28, 1);
+    t.repeat.set(9, 7);
+    t.anisotropy = 8;
     return t;
   }, []);
 }
@@ -170,10 +193,10 @@ function Shin({ len, half, ribs }: { len: number; half: number; ribs: THREE.Text
   return (
     <group matrix={m} matrixAutoUpdate={false}>
       <mesh geometry={geo.sock} castShadow>
-        <meshStandardMaterial color="#7d2533" roughness={0.9} bumpMap={ribs} bumpScale={0.9} />
+        <meshStandardMaterial color="#8a2b3a" map={ribs} roughness={0.95} bumpMap={ribs} bumpScale={0.35} />
       </mesh>
       <mesh geometry={geo.band}>
-        <meshStandardMaterial color="#8fd64a" roughness={0.85} bumpMap={ribs} bumpScale={0.9} />
+        <meshStandardMaterial color="#9fe05a" map={ribs} roughness={0.9} bumpMap={ribs} bumpScale={0.35} />
       </mesh>
       <mesh geometry={geo.knee} castShadow>
         <meshStandardMaterial color={SKIN} roughness={0.6} />
@@ -208,11 +231,27 @@ function Boot({ shared, reduce, config }: { shared: React.MutableRefObject<Share
     return { qRest, rot: new THREE.Matrix4().makeRotationFromQuaternion(qRest), leg: legMatrix(size.x, half), m: new THREE.Matrix4(), k: new THREE.Vector3(), dir: new THREE.Vector3() };
   }, [size.x, half]);
 
-  useFrame((_, rawDt) => {
+  // acabado del guayo en el hero: proyecta sombra sobre el balón (así se ve apoyado, no pegado encima) y la
+  // capellada pierde el moteado del sombreado horneado, que de cerca parecía manchas
+  useEffect(() => {
+    obj?.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      m.castShadow = true;
+      const mat = m.material as THREE.MeshStandardMaterial;
+      const u = mat.userData.colors;
+      if (!u) return;
+      u.uShade.value = 0.3;
+      u.uLight.value.lerp(u.uDark.value, 0.7);
+      mat.envMapIntensity = 0.8;
+    });
+  }, [obj]);
+
+  useFrame((state, rawDt) => {
     const h = hip.current, kn = knee.current, c = content.current, th = thigh.current;
     if (!h || !kn || !c || !th) return;
     const dt = Math.min(rawDt, 1 / 30);
-    const { progress, ball, scale: sc } = shared.current;
+    const { smooth: progress, ball, scale: sc, landedAt } = shared.current;
     t0.current += dt;
     // la punta (hacia la izquierda) pisa el balón y el talón queda arriba, como en una foto de producto
     const rest = new THREE.Vector3(ball.x + 0.55 * sc, ball.y + (R + half - 0.2) * sc, ball.z + 0.05);
@@ -224,21 +263,33 @@ function Boot({ shared, reduce, config }: { shared: React.MutableRefObject<Share
     const hipRest = new THREE.Vector3(rest.x + k.x + 0.35 * sc, rest.y + k.y + thighLen, rest.z);
     const kneeLocal = new THREE.Vector3(rest.x + k.x - hipRest.x, rest.y + k.y - hipRest.y, 0);
 
+    // entrada: cuando el balón se asienta, la pierna baja desde arriba del cuadro con la rodilla doblada y apoya la
+    // suela; la rodilla se estira al final y la suela presiona un poco al tocar (frenado fuerte, sin rebote)
+    const landed = landedAt >= 0;
+    const kt = reduce ? 1 : landed ? THREE.MathUtils.clamp((state.clock.elapsedTime - landedAt - 0.3) / 2.6, 0, 1) : 0;
+    const enter = 1 - Math.pow(1 - kt, 3);
+    const up = 1 - enter;
+    const press = Math.sin(Math.PI * THREE.MathUtils.clamp((kt - 0.62) / 0.38, 0, 1)) * 0.04 * sc;
+
     let thighA = 0, flex = 0, follow = 0, wind = 0;
     if (!reduce) {
-      // impulso (0 a 0,1) · latigazo de la rodilla hasta el balón (0,1 a 0,15, cuando el balón arranca) · remate (0,15 a 0,38)
-      wind = ease(progress, 0.0, 0.1);
-      const extend = ease(progress, 0.1, 0.15);
-      follow = ease(progress, 0.15, 0.38);
-      thighA = 0.06 * wind * (1 - extend) - 0.95 * follow;
-      flex = 0.3 * wind * (1 - extend);
-      h.visible = follow < 0.999;
+      // impulso (0 a 0,13) · latigazo de la rodilla hasta el balón (0,13 a 0,19, cuando el balón arranca) · remate (0,19 a 0,46)
+      wind = ease(progress, 0.0, 0.13);
+      const extend = ease(progress, 0.13, 0.19);
+      follow = ease(progress, 0.19, 0.46);
+      thighA = 0.06 * wind * (1 - extend) - 0.95 * follow - 0.3 * up;
+      flex = 0.3 * wind * (1 - extend) + 0.6 * up;
+      h.visible = landed && follow < 0.999;
     } else {
       // sin movimiento: pisa el balón y desaparece cuando el balón empieza a rodar
       h.visible = progress < 0.12;
     }
-    const breathe = reduce ? 0 : Math.sin(t0.current * 1.3) * 0.015 * (1 - wind);
-    h.position.set(hipRest.x - follow * 2.2 * sc, hipRest.y + follow * 1.4 * sc + breathe, hipRest.z + follow * 0.6);
+    const breathe = reduce ? 0 : Math.sin(t0.current * 1.3) * 0.012 * (1 - wind) * enter;
+    h.position.set(
+      hipRest.x - follow * 2.2 * sc + up * 0.6 * sc,
+      hipRest.y + follow * 1.4 * sc + breathe + up * 4.2 * sc - press,
+      hipRest.z + follow * 0.6,
+    );
     h.rotation.set(0, 0, thighA);
     kn.position.copy(kneeLocal);
     kn.rotation.set(0, 0, flex);
@@ -293,7 +344,7 @@ export default function HeroStage({ boot }: { boot?: HeroBoot | null }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [stageRef, inView] = useInView<HTMLDivElement>("0px");
   const reduce = useReducedMotion();
-  const shared = useRef<Shared>({ progress: 0, pointer: new THREE.Vector2(), mobile: false, ball: new THREE.Vector3(2.1, PITCH_Y + R, 0), scale: 1 });
+  const shared = useRef<Shared>({ progress: 0, pointer: new THREE.Vector2(), mobile: false, ball: new THREE.Vector3(2.1, PITCH_Y + R, 0), scale: 1, landedAt: -1, smooth: 0 });
   const heroText = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
 
