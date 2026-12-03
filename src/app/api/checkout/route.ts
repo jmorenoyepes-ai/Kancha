@@ -96,6 +96,8 @@ export async function POST(req: Request) {
   if ("res" in p) return p.res;
   const { items, customer, payment, coupon } = p.data;
   const session = await getSession();
+  // como en una tienda real: el pedido queda en una cuenta para poder seguirlo en "Mis pedidos"
+  if (!session) return fail("Inicia sesión o crea tu cuenta para hacer el pedido.", 401);
 
   // 1. Re-precio desde la base: nunca confiamos en el precio del navegador
   const products = await prisma.product.findMany({
