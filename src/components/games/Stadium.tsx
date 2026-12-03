@@ -157,7 +157,7 @@ function PhoneFlashes({ count = 260, area }: { count?: number; area: { x: number
 /** Vallas LED con texto que corre (marca ficticia) */
 function LedBoards({ z, width, side = 0 }: { z: number; width: number; side?: number }) {
   const tex = useMemo(() => {
-    const msgs = ["KANCHA", "JUEGA EN SERIO", "KANCHA", "HECHO PARA LA CANCHA", "KANCHA", "DROPS CADA VIERNES"];
+    const msgs = ["KANCHA", "ENVÍOS A TODA COLOMBIA", "KANCHA", "HECHO PARA LA CANCHA", "KANCHA", "DROPS CADA VIERNES"];
     const font = `900 84px ${fontFamily("--font-display")}`;
     const probe = makeCanvas(8, 8).ctx;
     probe.font = font;

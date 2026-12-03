@@ -225,11 +225,11 @@ export default function HeroStage() {
             <p data-hero="eyebrow" className="eyebrow">Temporada 26/27 · Envío gratis desde $250.000</p>
             <h1 className="display mt-5 text-[clamp(2.6rem,8.4vw,7.6rem)]">
               <span data-hero="title" className="block">Equipamiento de fútbol</span>
-              <span data-hero="sub" className="serif mt-2 block text-[0.62em] leading-[1] text-chalk-2">para los que juegan de noche.</span>
+              <span data-hero="sub" className="serif mt-2 block text-[0.62em] leading-[1] text-chalk-2">diseñado en Medellín.</span>
             </h1>
             <p data-hero="body" className="mt-6 max-w-[34rem] text-lg text-chalk-2">
-              Camisetas, guayos y balones de marca propia, diseñados en Medellín. Pon tu nombre en la camiseta y recíbela en
-              cualquier ciudad de Colombia.
+              Camisetas, guayos y balones de marca propia. Pon tu nombre en la camiseta y recíbela en cualquier ciudad de
+              Colombia.
             </p>
             <div data-hero="cta" className="mt-8 flex flex-wrap gap-3">
               <Link href="/tienda" className="btn btn-primary">

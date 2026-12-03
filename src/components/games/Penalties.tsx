@@ -271,12 +271,18 @@ export default function Penalties() {
   useEffect(() => setTouch(window.matchMedia("(pointer: coarse)").matches), []);
   const fx: Fx = { cheer: useRef(0), shake: useRef(0), impact: useRef<NetImpact | null>(null), burst: useRef<BurstApi | null>(null) };
   const powerBar = useRef<HTMLDivElement>(null);
+  // en celular la barra va arriba y horizontal: abajo a la derecha la tapaba el dedo
+  const powerBarH = useRef<HTMLDivElement>(null);
+  const powerPct = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     session.start();
     let id = 0;
     const loop = () => {
-      if (powerBar.current) powerBar.current.style.transform = `scaleY(${gs.current.power})`;
+      const pw = gs.current.power;
+      if (powerBar.current) powerBar.current.style.transform = `scaleY(${pw})`;
+      if (powerBarH.current) powerBarH.current.style.transform = `scaleX(${pw})`;
+      if (powerPct.current) powerPct.current.textContent = `${Math.round(pw * 100)}%`;
       id = requestAnimationFrame(loop);
     };
     loop();
@@ -442,9 +448,25 @@ export default function Penalties() {
         </div>
       </div>
 
-      <div className="pointer-events-none absolute bottom-8 right-[max(16px,calc((100vw-var(--wrap))/2))] flex h-48 w-4 items-end overflow-hidden rounded-full border border-chalk/30 bg-night/60" aria-hidden>
-        <div ref={powerBar} className="h-full w-full origin-bottom bg-[linear-gradient(to_top,#26874c_0%,#8fd64a_70%,#9e2b3a_92%)]" style={{ transform: "scaleY(0)" }} />
-      </div>
+      {touch ? (
+        <div className={`pointer-events-none absolute inset-x-0 top-[calc(var(--nav-h)+132px)] transition-opacity duration-200 ${ui.phase === "charge" ? "opacity-100" : "opacity-60"}`} aria-hidden>
+          <div className="wrap">
+            <div className="flex items-baseline justify-between text-[11px] font-semibold uppercase tracking-wider text-chalk-2">
+              <span>Potencia</span>
+              <span ref={powerPct} className="display text-lg tabular-nums text-chalk">0%</span>
+            </div>
+            <div className="relative mt-1 h-3 overflow-hidden rounded-full border border-chalk/30 bg-night/60">
+              <div ref={powerBarH} className="h-full w-full origin-left bg-[linear-gradient(to_right,#26874c_0%,#8fd64a_70%,#9e2b3a_92%)]" style={{ transform: "scaleX(0)" }} />
+              {/* desde aquí el balón se va por encima */}
+              <span className="absolute inset-y-0 left-[88%] w-px bg-chalk/70" />
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="pointer-events-none absolute bottom-8 right-[max(16px,calc((100vw-var(--wrap))/2))] flex h-48 w-4 items-end overflow-hidden rounded-full border border-chalk/30 bg-night/60" aria-hidden>
+          <div ref={powerBar} className="h-full w-full origin-bottom bg-[linear-gradient(to_top,#26874c_0%,#8fd64a_70%,#9e2b3a_92%)]" style={{ transform: "scaleY(0)" }} />
+        </div>
+      )}
 
       <div className="pointer-events-none absolute inset-x-0 bottom-8 text-center">
         {ui.message ? (
