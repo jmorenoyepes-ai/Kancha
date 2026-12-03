@@ -8,6 +8,7 @@ import { StudioEnv, useFontsReady, useInView } from "../three/shared";
 import { buildModelAsync, type ExplodePart } from "@/three/models";
 import { formatCOP } from "@/lib/format";
 import { IconArrow } from "../icons";
+import ScrollHint from "../ScrollHint";
 
 const CFG = { kind: "boot" as const, upper: "#1f8a4c", sole: "#f2e8d5", accent: "#e3b04b", laces: "#f2e8d5", stripe: "triple" as const };
 
@@ -108,6 +109,8 @@ export default function BootExplode({ productSlug = "origen-elite-fg-verde", pri
   const [stageRef, inView] = useInView<HTMLDivElement>("100px");
   const [mobile, setMobile] = useState(false);
   const [step, setStep] = useState(0);
+  // en celular la sección se queda fija mucho rato: una pista avisa que hay que seguir bajando
+  const [atEnd, setAtEnd] = useState(false);
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 767px)");
@@ -119,6 +122,7 @@ export default function BootExplode({ productSlug = "origen-elite-fg-verde", pri
       onUpdate: (s) => {
         progress.current = s.progress;
         setStep(s.progress < 0.3 ? 0 : s.progress < 0.8 ? 1 : 2);
+        setAtEnd(s.progress > 0.9);
       },
     });
     return () => st.kill();
@@ -187,6 +191,7 @@ export default function BootExplode({ productSlug = "origen-elite-fg-verde", pri
             </div>
           </div>
         </div>
+        <ScrollHint label="Sigue bajando" hidden={atEnd} className="absolute inset-x-0 bottom-[2.5svh] z-20 flex md:hidden" />
       </div>
     </section>
   );

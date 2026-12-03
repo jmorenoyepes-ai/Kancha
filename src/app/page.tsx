@@ -31,7 +31,6 @@ export default async function Home() {
     <>
       <HeroStage
         boot={heroBoot ? { slug: heroBoot.slug, name: heroBoot.name, colorName: heroBoot.colorName, price: heroBoot.price, config: heroBoot.config as Record<string, unknown> } : null}
-        drop={drop ? { slug: drop.slug, name: drop.name, launchAt: drop.launchAt } : null}
       />
 
       {/* Categorías */}
@@ -93,8 +92,8 @@ export default async function Home() {
               Mete cinco seguidos y te ganas el 10%
             </h2>
             <p className="mt-5 max-w-md text-lg text-chalk/85">
-              Dos juegos en 3D: cobra penaltis contra un arquero que aprende de ti, o ponte los guantes y ataja. El cupón no es fácil:
-              hay que hacer la racha completa.
+              Tres juegos en 3D: cobra penaltis contra un arquero que aprende de ti, ponte los guantes y ataja, o gana una tanda de
+              penales completa. El cupón no es fácil: hay que llegar a la meta.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/juegos" className="btn btn-primary">
@@ -105,17 +104,30 @@ export default async function Home() {
               </Link>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {[
               { k: "penaltis" as const, href: "/juegos/penaltis", ...GAME_ART.penaltis },
               { k: "portero" as const, href: "/juegos/portero", ...GAME_ART.portero },
-            ].map((g) => (
-              <Link key={g.k} href={g.href} className="card-lift group rounded-[26px] bg-night/80 p-5 backdrop-blur">
-                <ProductImage model={g.model} config={g.config as Record<string, unknown>} alt="" className="aspect-square transition-transform duration-500 group-hover:scale-[1.04]" />
-                <p className="display mt-2 text-3xl">{GAMES[g.k].title}</p>
-                <p className="mt-1 text-sm text-chalk-2">
-                  {GAMES[g.k].goal} {GAMES[g.k].unit} = {GAMES[g.k].percent}% de descuento
-                </p>
+              { k: "tanda" as const, href: "/juegos/tanda", ...GAME_ART.tanda },
+            ].map((g, i) => (
+              // en celular la tercera tarjeta va a lo ancho (imagen al lado), así las tres caben sin apretarse
+              <Link
+                key={g.k}
+                href={g.href}
+                className={`card-lift group rounded-[26px] bg-night/80 p-4 backdrop-blur ${i === 2 ? "col-span-2 flex items-center gap-4 sm:col-span-1 sm:block" : ""}`}
+              >
+                <ProductImage
+                  model={g.model}
+                  config={g.config as Record<string, unknown>}
+                  alt=""
+                  className={`aspect-square transition-transform duration-500 group-hover:scale-[1.04] ${i === 2 ? "w-28 shrink-0 sm:w-auto" : ""}`}
+                />
+                <span className="block">
+                  <span className="display mt-2 block text-2xl leading-none">{GAMES[g.k].title}</span>
+                  <span className="mt-1.5 block text-sm text-chalk-2">
+                    {g.k === "tanda" ? "Gana en medio o más" : `${GAMES[g.k].goal} ${GAMES[g.k].unit}`} = {GAMES[g.k].percent}%
+                  </span>
+                </span>
               </Link>
             ))}
           </div>

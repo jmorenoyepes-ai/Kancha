@@ -529,3 +529,13 @@ select.input {
   /* sin giro: la moneda aparece ya mostrando el resultado */
   .coin { animation: none; transform: rotateY(calc(var(--coin-end) - 1800deg)); }
 }
+
+/* Pista de scroll: la flecha baja y vuelve, como invitando a seguir */
+.scroll-hint-arrow { animation: scroll-hint 1.6s cubic-bezier(0.77, 0, 0.175, 1) infinite; }
+@keyframes scroll-hint {
+  0%, 100% { transform: translateY(-1px); }
+  50% { transform: translateY(3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-hint-arrow { animation: none; }
+}
