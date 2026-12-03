@@ -5,7 +5,7 @@ import { EMBED_COOKIE } from "@/lib/embed";
 
 // Puente de la app móvil: abre una página de la web dentro de la app (WebView), sin menú ni pie de página
 // y con la misma sesión de la app. Así los juegos 3D y el visor de camisetas son exactamente los de la web.
-const ALLOWED = ["/juegos/penaltis", "/juegos/portero", "/embed/camiseta"];
+const ALLOWED = ["/juegos/penaltis", "/juegos/portero", "/juegos/tanda", "/embed/camiseta"];
 
 async function open(next: string | null, token: string | null, origin: string) {
   const path = next && ALLOWED.includes(next.split("?")[0]) ? next : "/embed/camiseta";

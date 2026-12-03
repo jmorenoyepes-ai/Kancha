@@ -10,7 +10,7 @@ import { Pitch, StudioEnv, useProductModel } from "../three/shared";
 import { blend, loadPlayer, POSES, runPose, type PlayerRig, type Pose } from "@/three/player";
 import { useGameSession } from "./useGameSession";
 import ResultModal from "./ResultModal";
-import { GAMES, penaltyKeeper } from "@/lib/games";
+import { GAMES, penaltyKeeper, SHOOTOUT_LEVELS, type Level } from "@/lib/games";
 import { toApp } from "@/lib/embed";
 import { sfx } from "@/lib/sound";
 
@@ -28,7 +28,7 @@ type GameState = {
   power: number;
   chargeT: number;
   shot: { from: THREE.Vector3; to: THREE.Vector3; curve: number; T: number; t: number } | null;
-  keeper: { x: number; y: number; tx: number; ty: number; speed: number; delay: number; dive: number };
+  keeper: { x: number; y: number; tx: number; ty: number; speed: number; delay: number; dive: number; reach: number };
   streak: number;
   best: number;
   history: number[]; // conteo por zona (3x2)
@@ -37,6 +37,9 @@ type GameState = {
 
 const zoneOf = (x: number, y: number) => (x < -1.2 ? 0 : x > 1.2 ? 2 : 1) + (y > 1.2 ? 3 : 0);
 const zoneCenter = (z: number): [number, number] => [[-2.6, 0, 2.6][z % 3], z >= 3 ? 1.8 : 0.6];
+
+/** Modo tanda: un solo cobro cuando es tu turno; el resultado lo maneja la tanda */
+export type MatchTurn = { active: boolean; level: Level; onResult: (goal: boolean) => void };
 
 type Fx = { cheer: React.MutableRefObject<number>; shake: React.MutableRefObject<number>; impact: React.MutableRefObject<NetImpact | null>; burst: React.MutableRefObject<BurstApi | null> };
 
@@ -222,7 +225,7 @@ function Logic({ gs, fx, onOutcome }: { gs: React.MutableRefObject<GameState>; f
       // cruce de la línea del arquero
       if (t >= (11 - KEEPER_Z) / 11 && !g.outcome) {
         const bx = s.to.x, by = s.to.y;
-        const reach = penaltyKeeper(g.streak, 0).reach;
+        const reach = k.reach;
         const handY = 1.2 + (k.y - 1) * 0.9 * k.dive;
         const dist = Math.hypot(bx - k.x, by - handY);
         const insideX = Math.abs(bx) < GOAL_W / 2 - 0.05;
@@ -250,7 +253,7 @@ function Logic({ gs, fx, onOutcome }: { gs: React.MutableRefObject<GameState>; f
   return null;
 }
 
-export default function Penalties() {
+export default function Penalties({ match }: { match?: MatchTurn } = {}) {
   const session = useGameSession("penaltis");
   const gs = useRef<GameState>({
     phase: "aim",
@@ -258,7 +261,7 @@ export default function Penalties() {
     power: 0,
     chargeT: 0,
     shot: null,
-    keeper: { x: 0, y: 1, tx: 0, ty: 1, speed: 7, delay: 0.2, dive: 0 },
+    keeper: { x: 0, y: 1, tx: 0, ty: 1, speed: 7, delay: 0.2, dive: 0, reach: 0.78 },
     streak: 0,
     best: 0,
     history: [1, 1, 1, 1, 1, 1],
@@ -266,6 +269,8 @@ export default function Penalties() {
   });
   const [ui, setUi] = useState({ streak: 0, best: 0, message: "", power: 0, phase: "aim" as Phase, shots: 0 });
   const [modal, setModal] = useState(false);
+  const matchRef = useRef(match);
+  matchRef.current = match;
   // en pantallas táctiles el texto de ayuda habla del dedo, no del ratón
   const [touch, setTouch] = useState(false);
   useEffect(() => setTouch(window.matchMedia("(pointer: coarse)").matches), []);
@@ -276,7 +281,7 @@ export default function Penalties() {
   const powerPct = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    session.start();
+    if (!match) session.start();
     let id = 0;
     const loop = () => {
       const pw = gs.current.power;
@@ -292,7 +297,7 @@ export default function Penalties() {
 
   function down() {
     const g = gs.current;
-    if (g.phase !== "aim" || modal) return;
+    if (g.phase !== "aim" || modal || (match && !match.active)) return;
     g.phase = "charge";
     g.chargeT = 0;
     setUi((u) => ({ ...u, phase: "charge", message: "" }));
@@ -314,7 +319,8 @@ export default function Penalties() {
 
     // IA del arquero: lee el tiro o adivina según tu historial
     const zone = zoneOf(to.x, to.y);
-    const read = diff.read;
+    const lv = match ? SHOOTOUT_LEVELS[match.level].keeper : null;
+    const read = lv ? lv.read : diff.read;
     let tx: number, ty: number;
     if (Math.random() < read) {
       tx = to.x;
@@ -333,7 +339,7 @@ export default function Penalties() {
       [tx, ty] = zoneCenter(pick);
     }
     g.history[zone] += 1.5;
-    g.keeper = { ...g.keeper, tx, ty, speed: diff.speed, delay: diff.delay, dive: 0 };
+    g.keeper = { ...g.keeper, tx, ty, speed: lv ? lv.speed : diff.speed, delay: lv ? lv.delay : diff.delay, reach: lv ? lv.reach : diff.reach, dive: 0 };
     g.phase = "flight";
     // pasto y tierra que salta del punto penal
     fx.burst.current?.fire(SPOT.x, 0.05, SPOT.z, { colors: ["#3f8a43", "#5fae4f", "#2d6b33", "#b9a27a"], count: 34, speed: 1.4, up: 1.9, gravity: 7, life: 0.8, size: 0.085 });
@@ -356,6 +362,17 @@ export default function Penalties() {
       sfx.groan();
     }
     setUi((u) => ({ ...u, streak: g.streak, best: g.best, message: msg, phase: "result", shots: u.shots + 1 }));
+    if (matchRef.current) {
+      // en la tanda: se ve el resultado y la tanda decide qué sigue
+      setTimeout(() => {
+        g.phase = "aim";
+        g.shot = null;
+        g.keeper = { ...g.keeper, x: 0, y: 1, dive: 0 };
+        setUi((u) => ({ ...u, phase: "aim", message: "" }));
+        matchRef.current?.onResult(o === "gol");
+      }, 1500);
+      return;
+    }
     if (g.streak >= RULES.goal) {
       sfx.whistle(3);
       await session.finish(g.streak);
@@ -389,7 +406,7 @@ export default function Penalties() {
 
   return (
     <div className="relative h-svh select-none overflow-hidden bg-night" onPointerDown={down} onPointerUp={up} style={{ touchAction: "none" }}>
-      <Canvas shadows="percentage" dpr={[1, 1.75]} camera={{ position: [0, 1.7, 15.5], fov: 38 }} gl={{ toneMapping: THREE.ACESFilmicToneMapping }} onCreated={({ camera }) => camera.lookAt(0, 1.1, 0)}>
+      <Canvas frameloop={match && !match.active ? "demand" : "always"} shadows="percentage" dpr={[1, 1.75]} camera={{ position: [0, 1.7, 15.5], fov: 38 }} gl={{ toneMapping: THREE.ACESFilmicToneMapping }} onCreated={({ camera }) => camera.lookAt(0, 1.1, 0)}>
         <FitCamera halfWidth={GOAL_W / 2 + 0.7} planeZ={0} lookAt={PEN_LOOK} rise={0.12} />
         <color attach="background" args={["#050a07"]} />
         <fog attach="fog" args={["#050a07", 22, 52]} />
@@ -417,7 +434,8 @@ export default function Penalties() {
         <Burst api={fx.burst} />
       </Canvas>
 
-      {/* HUD */}
+      {/* HUD (en la tanda lo pone la tanda) */}
+      {!match && (
       <div className="pointer-events-none absolute inset-x-0 top-[calc(var(--nav-h)+12px)]">
         <div className="wrap flex items-start justify-between">
           <div>
@@ -447,9 +465,10 @@ export default function Penalties() {
           </button>
         </div>
       </div>
+      )}
 
       {touch ? (
-        <div className={`pointer-events-none absolute inset-x-0 top-[calc(var(--nav-h)+132px)] transition-opacity duration-200 ${ui.phase === "charge" ? "opacity-100" : "opacity-60"}`} aria-hidden>
+        <div className={`pointer-events-none absolute inset-x-0 ${match ? "top-[calc(var(--nav-h)+150px)]" : "top-[calc(var(--nav-h)+132px)]"} transition-opacity duration-200 ${ui.phase === "charge" ? "opacity-100" : "opacity-60"}`} aria-hidden>
           <div className="wrap">
             <div className="flex items-baseline justify-between text-[11px] font-semibold uppercase tracking-wider text-chalk-2">
               <span>Potencia</span>
@@ -480,7 +499,7 @@ export default function Penalties() {
         )}
       </div>
 
-      <ResultModal open={modal} title="Racha de penaltis" score={gs.current.best} unit="goles seguidos" goal={RULES.goal} result={session.result} onRetry={retry} />
+      {!match && <ResultModal open={modal} title="Racha de penaltis" score={gs.current.best} unit="goles seguidos" goal={RULES.goal} result={session.result} onRetry={retry} />}
     </div>
   );
 }

@@ -18,7 +18,7 @@ export async function GET(req: Request) {
 }
 
 const schema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("start"), game: z.enum(["penaltis", "portero"]) }),
+  z.object({ action: z.literal("start"), game: z.enum(["penaltis", "portero", "tanda"]) }),
   z.object({ action: z.literal("finish"), token: z.string(), score: z.number().int().min(0).max(500), alias: z.string().trim().max(16).optional() }),
 ]);
 
@@ -44,6 +44,7 @@ export async function POST(req: Request) {
   const rules = GAMES[payload.game];
   const elapsed = Date.now() - payload.t;
   const score = p.data.score;
+  if ("max" in rules && score > rules.max) return fail("Puntuación inválida.", 400);
   if (score > 0 && elapsed < score * rules.minMsPerUnit) return fail("Esa puntuación no cuadra con el tiempo de juego.", 400);
 
   const alias = (p.data.alias || s?.name?.split(" ")[0] || "Anónimo").slice(0, 16);
@@ -75,7 +76,7 @@ export async function POST(req: Request) {
       const recent = await prisma.coupon.findFirst({ where: { userId: s.uid, source: payload.game, createdAt: { gte: since } } });
       if (recent) result.reason = "cooldown";
       else {
-        const code = randomCode(payload.game === "penaltis" ? "GOL" : "MURO");
+        const code = randomCode(rules.prefix);
         await prisma.coupon.create({
           data: {
             code,

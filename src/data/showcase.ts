@@ -11,4 +11,5 @@ export const CATEGORY_TILES = [
 export const GAME_ART = {
   penaltis: { model: "ball", config: { kind: "soccer", primary: "#d7ff3a", secondary: "#111614", seam: "#9cba1f" } },
   portero: { model: "glove", config: { palm: "#d7ff3a", back: "#111614", accent: "#d7ff3a" } },
+  tanda: { model: "ball", config: { kind: "soccer", primary: "#f4f1ea", secondary: "#e3b04b", seam: "#c9a24a" } },
 } as const;

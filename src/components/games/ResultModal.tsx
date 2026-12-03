@@ -15,7 +15,13 @@ export default function ResultModal({
   goal,
   result,
   onRetry,
+  headline,
+  hint,
 }: {
+  /** titular en lugar de "puntaje + unidad" (la tanda muestra el marcador) */
+  headline?: string;
+  /** texto en lugar de "la meta es…" cuando no hay cupón */
+  hint?: string;
   open: boolean;
   title: string;
   score: number;
@@ -41,7 +47,7 @@ export default function ResultModal({
           >
             <p className="eyebrow">{title}</p>
             <h2 id="res-title" className="display mt-2 text-[2.6rem] sm:text-6xl">
-              {score} {unit}
+              {headline ?? `${score} ${unit}`}
             </h2>
             {result?.coupon ? (
               <div className="mt-6 rounded-2xl border-2 border-dashed border-gold p-5">
@@ -70,12 +76,14 @@ export default function ResultModal({
                     Crea tu cuenta
                   </Link>
                 )}{" "}
-                y vuelve a hacer la racha.
+                y vuelve a jugar.
               </div>
             ) : result?.reason === "cooldown" ? (
               <p className="mt-6 rounded-2xl bg-night p-5 text-sm text-chalk-2">Ya ganaste un cupón en este juego en las últimas 24 horas. Vuelve mañana por otro.</p>
             ) : result?.error ? (
               <p className="mt-6 text-sm text-[#f08a84]">{result.error}</p>
+            ) : hint ? (
+              <p className="mt-4 text-chalk-2">{hint}</p>
             ) : (
               <p className="mt-4 text-chalk-2">
                 La meta es {goal} {unit}. {score >= goal / 2 ? "Estuviste cerca." : "Sigue intentando."}

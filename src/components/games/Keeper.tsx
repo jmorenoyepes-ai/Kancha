@@ -11,7 +11,7 @@ import { loadGlovePair } from "@/three/gltf";
 import { blend, loadPlayer, POSES, runPose, type PlayerRig, type Pose } from "@/three/player";
 import { useGameSession } from "./useGameSession";
 import ResultModal from "./ResultModal";
-import { GAMES } from "@/lib/games";
+import { GAMES, SHOOTOUT_LEVELS, type Level } from "@/lib/games";
 import { toApp } from "@/lib/embed";
 import { sfx } from "@/lib/sound";
 
@@ -19,7 +19,13 @@ const RULES = GAMES.portero;
 const LIVES = 3;
 
 type Shot = { from: THREE.Vector3; to: THREE.Vector3; T: number; t: number; curve: number; dip: number; resolved: boolean; saved: boolean };
-type State = { running: boolean; saves: number; conceded: number; shot: Shot | null; wait: number; hands: THREE.Vector3; n: number; next: THREE.Vector3 };
+type Kick = { T: number; curve: number; miss: number; corner: number };
+/** kick: en la tanda el remate sale del punto penal con la dificultad elegida */
+type State = { running: boolean; saves: number; conceded: number; shot: Shot | null; wait: number; hands: THREE.Vector3; n: number; next: THREE.Vector3; kick?: Kick };
+/** Modo tanda: atajas un solo penal cuando es tu turno */
+export type SaveTurn = { active: boolean; level: Level; onResult: (saved: boolean) => void };
+// punto penal: 11 m delante de la línea del arco (que está en z = 0,6)
+const PEN_SPOT = new THREE.Vector3(0, 0.11, 0.6 - 11);
 type Fx = { cheer: React.MutableRefObject<number>; impact: React.MutableRefObject<NetImpact | null>; punch: React.MutableRefObject<number>; burst: React.MutableRefObject<BurstApi | null> };
 
 // de dónde sale el próximo remate (se decide antes para que el delantero alcance a perfilarse)
@@ -101,7 +107,7 @@ function Striker({ st }: { st: React.MutableRefObject<State> }) {
     dir.set(-ball.x, 0, 0.6 - ball.z).normalize(); // hacia el arco
     let pose: Pose = POSES.idle;
     let back = 2.6; // metros detrás del balón
-    if (!g.running) {
+    if (!g.running && !g.kick) {
       want.set(0, 0, -18);
       back = 0;
     } else if (kicking) {
@@ -117,7 +123,7 @@ function Striker({ st }: { st: React.MutableRefObject<State> }) {
       const w = THREE.MathUtils.smoothstep(u, 0.72, 0.95);
       pose = blend([runPose(runPhase.current, 1), 1 - w], [POSES.windup, w]);
     }
-    if (g.running) want.copy(ball).addScaledVector(dir, -back).setY(0);
+    if (g.running || g.kick) want.copy(ball).addScaledVector(dir, -back).setY(0);
     const dist = pos.distanceTo(want);
     // si está lejos de su posición, trota hasta ella
     const kPos = kicking || (!s && g.wait < 0.8) ? 30 : 4;
@@ -147,7 +153,7 @@ function Ball({ st, fx }: { st: React.MutableRefObject<State>; fx: Fx }) {
     if (!ref.current) return;
     const g = st.current;
     const s = g.shot;
-    ref.current.visible = !!s || g.running;
+    ref.current.visible = !!s || g.running || !!g.kick;
     if (!s) {
       // quieto en el punto del próximo remate
       p.copy(g.next);
@@ -210,17 +216,17 @@ function Logic({ st, fx, onEvent }: { st: React.MutableRefObject<State>; fx: Fx;
       if (g.wait <= 0) {
         // dificultad progresiva: más rápido, más efecto, más engaño
         const lvl = g.n;
-        const T = Math.max(0.52, 1.35 - lvl * 0.045);
+        const k = g.kick;
+        const T = k ? k.T * (0.92 + Math.random() * 0.16) : Math.max(0.52, 1.35 - lvl * 0.045);
         const from = g.next.clone();
-        g.next = randomFrom();
-        const offTarget = Math.random() < 0.12;
-        const to = new THREE.Vector3(
-          offTarget ? (Math.random() < 0.5 ? -1 : 1) * (GOAL_W / 2 + 0.6) : (Math.random() - 0.5) * (GOAL_W - 0.6),
-          0.25 + Math.random() * (GOAL_H - 0.5),
-          0.6,
-        );
-        const curve = (Math.random() - 0.5) * Math.min(2.4, 0.4 + lvl * 0.12);
-        const dip = lvl > 5 && Math.random() < 0.3 ? 0.5 + Math.random() * 0.5 : 0;
+        g.next = k ? PEN_SPOT.clone() : randomFrom();
+        const offTarget = Math.random() < (k ? k.miss : 0.12);
+        // en la tanda, los buenos cobradores buscan las esquinas
+        const side = Math.random() < 0.5 ? -1 : 1;
+        const tx = k && Math.random() < k.corner ? side * (GOAL_W / 2 - 0.35 - Math.random() * 0.6) : (Math.random() - 0.5) * (GOAL_W - 0.6);
+        const to = new THREE.Vector3(offTarget ? side * (GOAL_W / 2 + 0.6) : tx, 0.25 + Math.random() * (GOAL_H - 0.5), 0.6);
+        const curve = (Math.random() - 0.5) * (k ? k.curve : Math.min(2.4, 0.4 + lvl * 0.12));
+        const dip = !k && lvl > 5 && Math.random() < 0.3 ? 0.5 + Math.random() * 0.5 : 0;
         to.y += dip; // la caída final compensa el bote engañoso
         g.shot = { from, to, T, t: 0, curve, dip, resolved: false, saved: false };
         g.n++;
@@ -247,23 +253,37 @@ function Logic({ st, fx, onEvent }: { st: React.MutableRefObject<State>; fx: Fx;
     if (t >= 1.25) {
       g.shot = null;
       g.wait = Math.max(0.35, 0.9 - g.n * 0.02);
+      // en la tanda es un solo remate por turno
+      if (g.kick) g.running = false;
     }
   });
   return null;
 }
 
-export default function Keeper() {
+export default function Keeper({ match }: { match?: SaveTurn } = {}) {
   const session = useGameSession("portero");
   const st = useRef<State>({ running: false, saves: 0, conceded: 0, shot: null, wait: 1, hands: new THREE.Vector3(0, 1.2, 0.6), n: 0, next: randomFrom() });
   const fx: Fx = { cheer: useRef(0), impact: useRef<NetImpact | null>(null), punch: useRef(0), burst: useRef<BurstApi | null>(null) };
   const [ui, setUi] = useState({ saves: 0, conceded: 0, flash: "" as "" | "save" | "goal" | "miss", started: false, n: 0 });
   const [modal, setModal] = useState(false);
+  const matchRef = useRef(match);
+  matchRef.current = match;
 
   useEffect(() => {
     return () => {
       st.current.running = false;
     };
   }, []);
+
+  // tanda: cada vez que te toca atajar, un remate desde el punto penal
+  const active = !!match?.active;
+  const level = match?.level;
+  useEffect(() => {
+    if (!level) return;
+    const kick = SHOOTOUT_LEVELS[level].kicker;
+    st.current = { ...st.current, kick: { ...kick }, next: PEN_SPOT.clone(), running: active, shot: null, wait: 1.3, n: 0 };
+    if (active) setUi((u) => ({ ...u, started: true, flash: "" }));
+  }, [active, level]);
 
   async function begin() {
     await session.start();
@@ -287,6 +307,11 @@ export default function Keeper() {
       sfx.roar(0.6);
     }
     setUi((u) => ({ ...u, saves: g.saves, conceded: g.conceded, flash: e, n: u.n + 1 }));
+    if (matchRef.current) {
+      // afuera también cuenta como penal fallado por el rival
+      setTimeout(() => matchRef.current?.onResult(e !== "goal"), 1300);
+      return;
+    }
     if (g.conceded >= LIVES) {
       g.running = false;
       sfx.whistle(2);
@@ -297,7 +322,7 @@ export default function Keeper() {
 
   return (
     <div className="relative h-svh cursor-none select-none overflow-hidden bg-night" style={{ touchAction: "none" }}>
-      <Canvas shadows="percentage" dpr={[1, 1.75]} camera={{ position: [0, 1.35, 4.2], fov: 62 }} gl={{ toneMapping: THREE.ACESFilmicToneMapping }} onCreated={({ camera }) => camera.lookAt(0, 1.1, -10)}>
+      <Canvas frameloop={match && !match.active ? "demand" : "always"} shadows="percentage" dpr={[1, 1.75]} camera={{ position: [0, 1.35, 4.2], fov: 62 }} gl={{ toneMapping: THREE.ACESFilmicToneMapping }} onCreated={({ camera }) => camera.lookAt(0, 1.1, -10)}>
         <FitCamera halfWidth={GOAL_W / 2 + 0.35} planeZ={0.6} lookAt={KEEPER_LOOK} rise={0.05} />
         <color attach="background" args={["#050a07"]} />
         <fog attach="fog" args={["#050a07", 20, 60]} />
@@ -326,6 +351,7 @@ export default function Keeper() {
         <Burst api={fx.burst} />
       </Canvas>
 
+      {!match && (
       <div className="pointer-events-none absolute inset-x-0 top-[calc(var(--nav-h)+12px)]">
         <div className="wrap flex items-start justify-between">
           <div>
@@ -344,14 +370,15 @@ export default function Keeper() {
           </div>
         </div>
       </div>
+      )}
 
       {ui.flash && ui.started && (
         <p key={ui.n} className="display pointer-events-none absolute inset-x-0 bottom-10 animate-[heroIn_350ms_var(--ease-out-quint)_both] text-center text-7xl">
-          {ui.flash === "save" ? "¡Atajada!" : ui.flash === "goal" ? "Gol en contra" : "Afuera"}
+          {ui.flash === "save" ? "¡Atajada!" : ui.flash === "goal" ? (match ? "Gol del rival" : "Gol en contra") : "Afuera"}
         </p>
       )}
 
-      {!ui.started && (
+      {!ui.started && !match && (
         <div className="absolute inset-0 flex cursor-auto items-center justify-center bg-night/70 p-5 backdrop-blur-sm">
           <div className="max-w-md rounded-[28px] border border-line bg-night-2 p-8 text-center">
             <p className="eyebrow">El muro</p>
@@ -367,7 +394,7 @@ export default function Keeper() {
         </div>
       )}
 
-      <ResultModal open={modal} title="El muro" score={ui.saves} unit="atajadas" goal={RULES.goal} result={session.result} onRetry={begin} />
+      {!match && <ResultModal open={modal} title="El muro" score={ui.saves} unit="atajadas" goal={RULES.goal} result={session.result} onRetry={begin} />}
     </div>
   );
 }

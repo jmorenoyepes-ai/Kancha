@@ -8,7 +8,7 @@ import { IconArrow } from "@/components/icons";
 import { GAME_ART } from "@/data/showcase";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Juegos y cupones", description: "Gana cupones de descuento cobrando penaltis o atajando remates en 3D." };
+export const metadata: Metadata = { title: "Juegos y cupones", description: "Gana cupones de descuento cobrando penaltis, atajando remates o ganando una tanda de penales en 3D." };
 
 const ART: Record<GameId, { model: string; config: object; how: string[] }> = {
   penaltis: {
@@ -18,6 +18,10 @@ const ART: Record<GameId, { model: string; config: object; how: string[] }> = {
   portero: {
     ...GAME_ART.portero,
     how: ["Tus guantes siguen el ratón o tu dedo.", "Los remates salen de cualquier punto del campo.", "Con el tiempo patean más fuerte, con efecto y con bote.", "Tres goles en contra y se acaba."],
+  },
+  tanda: {
+    ...GAME_ART.tanda,
+    how: ["Elige fácil, medio o difícil.", "Una moneda decide si empiezas pateando o atajando.", "Cinco cobros por lado, por turnos; al atajar, el tiro viene desde el punto penal.", "Empate después de cinco: muerte súbita."],
   },
 };
 
@@ -43,13 +47,13 @@ export default async function Juegos() {
         Cada juego da un cupón personal si llegas a la meta. Necesitas una cuenta para reclamarlo y puedes ganar uno por juego cada 24 horas. Los buenos
         partidos (3 o más) también suman cromos al álbum.
       </p>
-      <div className="mt-12 grid gap-6 lg:grid-cols-2">
+      <div className="mt-12 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
         {(Object.keys(GAMES) as GameId[]).map((g, i) => (
           <article key={g} className="overflow-hidden rounded-[32px] border border-line bg-night-2">
             <div className="relative aspect-[16/9] bg-[radial-gradient(70%_80%_at_50%_40%,#1d6b3c_0%,#0c1912_80%)]">
               <ProductImage model={ART[g].model} config={ART[g].config as Record<string, unknown>} alt="" className="absolute inset-[12%]" />
               <span className="absolute left-5 top-5 rounded-full bg-gold px-3 py-1.5 text-xs font-bold uppercase text-night">
-                {GAMES[g].goal} {GAMES[g].unit} = {GAMES[g].percent}% off
+                {g === "tanda" ? "Gana en medio o difícil" : `${GAMES[g].goal} ${GAMES[g].unit}`} = {GAMES[g].percent}% off
               </span>
             </div>
             <div className="p-7">

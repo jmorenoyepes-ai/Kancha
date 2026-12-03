@@ -23,7 +23,7 @@ import { GAMES } from "@/lib/games";
 const call = (body: unknown) => POST(new Request("http://x/api/games", { method: "POST", body: JSON.stringify(body) }));
 const secret = new TextEncoder().encode((process.env.AUTH_SECRET || "dev") + ":games");
 // token de una partida que empezó hace `agoMs` milisegundos
-const tokenFrom = (game: "penaltis" | "portero", agoMs: number) =>
+const tokenFrom = (game: "penaltis" | "portero" | "tanda", agoMs: number) =>
   new SignJWT({ game, t: Date.now() - agoMs, jti: crypto.randomUUID() }).setProtectedHeader({ alg: "HS256" }).setExpirationTime("30m").sign(secret);
 
 describe("juegos: anti-trampa y cupones", () => {
@@ -72,6 +72,15 @@ describe("juegos: anti-trampa y cupones", () => {
     const r = await call({ action: "finish", token: await tokenFrom("penaltis", 60000), score: 6 });
     expect(await r.json()).toMatchObject({ reason: "cooldown" });
     expect(st.coupons).toHaveLength(0);
+  });
+
+  it("tanda de penales: puntaje máximo 3, tiempo mínimo y cupón TANDA", async () => {
+    expect((await call({ action: "finish", token: await tokenFrom("tanda", 600000), score: 4 })).status).toBe(400);
+    expect((await call({ action: "finish", token: await tokenFrom("tanda", 8000), score: 3 })).status).toBe(400);
+    st.session = { uid: "u2", role: "CUSTOMER", name: "Hincha" };
+    const d = await (await call({ action: "finish", token: await tokenFrom("tanda", 60000), score: 2 })).json();
+    expect(d.coupon).toMatchObject({ percent: GAMES.tanda.percent });
+    expect(d.coupon.code).toMatch(/^TANDA-/);
   });
 
   it("valida la entrada (juego inexistente, puntaje negativo)", async () => {

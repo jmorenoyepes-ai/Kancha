@@ -493,3 +493,39 @@ select.input {
 @keyframes route-in {
   from { opacity: 0; transform: translateY(6px); }
 }
+
+/* Moneda del sorteo de la tanda: gira y cae del lado que salió */
+.coin-stage { perspective: 600px; }
+.coin {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  animation: coin-flip 1.4s var(--ease-out-quint) both;
+}
+.coin-tails { --coin-end: 1980deg; }
+.coin-heads { --coin-end: 1800deg; }
+.coin-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  border: 4px solid color-mix(in oklab, var(--color-gold) 70%, black);
+  background: radial-gradient(circle at 35% 30%, #f6d67e, var(--color-gold) 55%, #9a7425);
+  color: var(--color-night);
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  text-transform: uppercase;
+  backface-visibility: hidden;
+}
+.coin-back { transform: rotateY(180deg); }
+@keyframes coin-flip {
+  0% { transform: translateY(0) rotateY(0); }
+  45% { transform: translateY(-46px) rotateY(calc(var(--coin-end) * 0.6)); }
+  100% { transform: translateY(0) rotateY(var(--coin-end)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* sin giro: la moneda aparece ya mostrando el resultado */
+  .coin { animation: none; transform: rotateY(calc(var(--coin-end) - 1800deg)); }
+}

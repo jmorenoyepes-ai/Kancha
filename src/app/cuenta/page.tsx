@@ -103,7 +103,7 @@ export default async function Account() {
                 <div key={c.id} className={`rounded-2xl border border-dashed p-5 ${used || expired ? "border-line opacity-50" : "border-gold"}`}>
                   <p className="display text-3xl tracking-wide">{c.code}</p>
                   <p className="text-sm text-chalk-2">
-                    {c.percent}% de descuento · {c.source === "penaltis" ? "Ganado en penaltis" : c.source === "portero" ? "Ganado en El muro" : "Álbum completo"}
+                    {c.percent}% de descuento · {c.source === "penaltis" ? "Ganado en penaltis" : c.source === "portero" ? "Ganado en El muro" : c.source === "tanda" ? "Ganado en la tanda de penales" : "Álbum completo"}
                   </p>
                   <p className="mt-2 text-xs text-mute">
                     {used ? "Ya lo usaste" : expired ? "Venció" : c.expiresAt ? `Vence el ${formatDate(c.expiresAt)}` : "Sin vencimiento"}
