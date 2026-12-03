@@ -1,5 +1,5 @@
 "use client";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
@@ -36,7 +36,11 @@ export default function Goal({ depth = 1.8, impact, netOpacity = 0.5 }: { depth?
     return { net: g, base: Float32Array.from(pts) };
   }, [depth]);
 
-  useFrame((state) => {
+  // la red lleva su propio tiempo desde el golpe: el reloj de R3F vuelve a 0 cuando la escena se pausa y se
+  // reanuda (cambio de turno en la tanda), y con él la "edad" del golpe quedaba negativa y la red explotaba
+  const last = useRef<NetImpact | null>(null);
+  const age = useRef(0);
+  useFrame((_, dt) => {
     const hit = impact?.current;
     const pos = net.getAttribute("position") as THREE.BufferAttribute;
     const arr = pos.array as Float32Array;
@@ -48,13 +52,18 @@ export default function Goal({ depth = 1.8, impact, netOpacity = 0.5 }: { depth?
       }
       return;
     }
-    const age = state.clock.elapsedTime - hit.time;
-    if (age > 1.6) {
+    if (hit !== last.current) {
+      last.current = hit;
+      age.current = 0;
+    }
+    age.current += Math.min(dt, 1 / 30);
+    const a = age.current;
+    if (a > 1.6) {
       impact!.current = null;
       return;
     }
-    // inflado rápido y rebote amortiguado
-    const amp = (hit.strength ?? 1) * 0.75 * Math.exp(-age * 3.2) * Math.cos(age * 11) * Math.min(1, age * 14);
+    // inflado rápido y rebote amortiguado (siempre acotado: |amp| ≤ 0,75 × fuerza)
+    const amp = (hit.strength ?? 1) * 0.75 * Math.exp(-a * 3.2) * Math.cos(a * 11) * Math.min(1, a * 14);
     for (let i = 0; i < arr.length; i += 3) {
       const bx = base[i], by = base[i + 1], bz = base[i + 2];
       const d2 = (bx - hit.x) ** 2 + (by - hit.y) ** 2;

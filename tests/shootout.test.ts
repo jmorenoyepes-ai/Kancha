@@ -41,6 +41,7 @@ describe("tanda de penales: reglas", () => {
     expect(shootoutPoints("cpu", "dificil")).toBe(0);
     expect(shootoutPoints("jugador", "facil")).toBe(1);
     expect(shootoutPoints("jugador", "dificil")).toBe(3);
+    expect(shootoutPoints("jugador", "imposible")).toBe(5);
   });
 
   it("el sorteo da los dos resultados", () => {
@@ -71,14 +72,16 @@ function winRate(level: Level, runs = 20000) {
 }
 
 describe("tanda de penales: dificultades", () => {
-  it("fácil ≈ 70 %, medio ≈ 50 %, difícil ≈ 25 %", () => {
-    const f = winRate("facil"), m = winRate("medio"), d = winRate("dificil");
+  it("fácil ≈ 70 %, medio ≈ 50 %, difícil ≈ 20 %, imposible casi nunca", () => {
+    const f = winRate("facil"), m = winRate("medio"), d = winRate("dificil"), x = winRate("imposible");
     expect(f).toBeGreaterThan(0.62);
     expect(f).toBeLessThan(0.8);
     expect(m).toBeGreaterThan(0.44);
     expect(m).toBeLessThan(0.56);
-    expect(d).toBeGreaterThan(0.18);
-    expect(d).toBeLessThan(0.32);
-    console.log({ facil: f, medio: m, dificil: d });
+    expect(d).toBeGreaterThan(0.14);
+    expect(d).toBeLessThan(0.26);
+    expect(x).toBeLessThan(0.05);
+    expect(x).toBeGreaterThan(0.002); // difícil de verdad, pero no imposible del todo
+    console.log({ facil: f, medio: m, dificil: d, imposible: x });
   });
 });

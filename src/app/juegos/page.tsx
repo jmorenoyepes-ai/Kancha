@@ -21,7 +21,7 @@ const ART: Record<GameId, { model: string; config: object; how: string[] }> = {
   },
   tanda: {
     ...GAME_ART.tanda,
-    how: ["Elige fácil, medio o difícil.", "Una moneda decide si empiezas pateando o atajando.", "Cinco cobros por lado, por turnos; al atajar, el tiro viene desde el punto penal.", "Empate después de cinco: muerte súbita."],
+    how: ["Elige fácil, medio, difícil o imposible.", "Una moneda decide si empiezas pateando o atajando.", "Cinco cobros por lado, por turnos; al atajar, el tiro viene desde el punto penal.", "Empate después de cinco: muerte súbita."],
   },
 };
 
@@ -53,7 +53,7 @@ export default async function Juegos() {
             <div className="relative aspect-[16/9] bg-[radial-gradient(70%_80%_at_50%_40%,#1d6b3c_0%,#0c1912_80%)]">
               <ProductImage model={ART[g].model} config={ART[g].config as Record<string, unknown>} alt="" className="absolute inset-[12%]" />
               <span className="absolute left-5 top-5 rounded-full bg-gold px-3 py-1.5 text-xs font-bold uppercase text-night">
-                {g === "tanda" ? "Gana en medio o difícil" : `${GAMES[g].goal} ${GAMES[g].unit}`} = {GAMES[g].percent}% off
+                {g === "tanda" ? "Gana en medio o más" : `${GAMES[g].goal} ${GAMES[g].unit}`} = {GAMES[g].percent}% off
               </span>
             </div>
             <div className="p-7">

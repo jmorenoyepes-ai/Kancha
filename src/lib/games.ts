@@ -18,11 +18,11 @@ export const GAMES = {
   },
   tanda: {
     title: "Tanda de penales",
-    goal: 2, // puntos: ganar en medio (2) o en difícil (3)
+    goal: 2, // puntos: ganar en medio (2), difícil (3) o imposible (5)
     percent: 8,
     // la tanda más corta posible (3-0) son 6 cobros de unos 4 s: nadie gana un punto en menos de 5 s
     minMsPerUnit: 5000,
-    max: 3,
+    max: 5,
     unit: "puntos",
     prefix: "TANDA",
   },
@@ -50,12 +50,12 @@ export function penaltyKeeper(streak: number, power: number) {
 // ───────────────────────── Tanda de penales ─────────────────────────
 
 export type Side = "jugador" | "cpu";
-export type Level = "facil" | "medio" | "dificil";
+export type Level = "facil" | "medio" | "dificil" | "imposible";
 
 /**
  * Dificultades de la tanda. Las probabilidades "esperadas" son las de un jugador promedio
  * (apunta a las esquinas con potencia media y mueve los guantes a tiempo la mitad de las veces);
- * con ellas, las reglas reales dan: fácil ≈ 70 %, medio ≈ 50 %, difícil ≈ 25 % de tandas ganadas.
+ * con ellas, las reglas reales dan: fácil ≈ 70 %, medio ≈ 50 %, difícil ≈ 20 % e imposible ≈ 2 % de tandas ganadas.
  */
 export const SHOOTOUT_LEVELS = {
   facil: {
@@ -77,9 +77,17 @@ export const SHOOTOUT_LEVELS = {
   dificil: {
     label: "Difícil",
     points: 3,
-    keeper: { read: 0.42, reach: 0.88, speed: 7.6, delay: 0.15 },
-    kicker: { T: 0.56, curve: 1.3, miss: 0.04, corner: 0.85 },
-    expected: { score: 0.66, save: 0.2 },
+    keeper: { read: 0.48, reach: 0.92, speed: 8.1, delay: 0.13 },
+    kicker: { T: 0.52, curve: 1.45, miss: 0.03, corner: 0.9 },
+    expected: { score: 0.63, save: 0.17 },
+  },
+  imposible: {
+    label: "Imposible",
+    points: 5,
+    // el arquero casi siempre adivina y llega a todo; los remates van rapidísimos a las esquinas
+    keeper: { read: 0.78, reach: 1.05, speed: 10.5, delay: 0.07 },
+    kicker: { T: 0.42, curve: 1.9, miss: 0.01, corner: 1 },
+    expected: { score: 0.44, save: 0.08 },
   },
 } as const;
 

@@ -437,8 +437,8 @@ export default function Penalties({ match }: { match?: MatchTurn } = {}) {
       {/* HUD (en la tanda lo pone la tanda) */}
       {!match && (
       <div className="pointer-events-none absolute inset-x-0 top-[calc(var(--nav-h)+12px)]">
-        <div className="wrap flex items-start justify-between">
-          <div>
+        <div className="wrap flex items-start justify-between gap-3">
+          <div className="min-w-0">
             <p className="eyebrow">Racha de penaltis</p>
             <div className="mt-2 flex gap-1.5" aria-label={`Racha: ${ui.streak} de ${RULES.goal}`}>
               {Array.from({ length: RULES.goal }).map((_, i) => (
@@ -448,19 +448,19 @@ export default function Penalties({ match }: { match?: MatchTurn } = {}) {
             <p className="mt-2 text-sm text-chalk-2">
               Mejor racha: {ui.best} · Tiros: {ui.shots}
             </p>
-            <ol className="mt-3 flex gap-1 text-[11px] font-semibold uppercase tracking-wider" aria-label="Fase del tiro">
+            <ol className="mt-3 hidden flex-wrap gap-1 text-[11px] font-semibold uppercase tracking-wider sm:flex" aria-label="Fase del tiro">
               {PHASES.map(([id, label]) => (
                 <li
                   key={id}
                   aria-current={ui.phase === id ? "step" : undefined}
-                  className={`rounded-full px-2.5 py-1 transition-[background-color,color] duration-200 ${ui.phase === id ? "bg-chalk text-night" : "bg-night/60 text-chalk/50"}`}
+                  className={`rounded-full px-2 py-1 transition-[background-color,color] sm:px-2.5 duration-200 ${ui.phase === id ? "bg-chalk text-night" : "bg-night/60 text-chalk/50"}`}
                 >
                   {label}
                 </li>
               ))}
             </ol>
           </div>
-          <button className="btn btn-ghost pointer-events-auto bg-night/60 backdrop-blur" onPointerDown={(e) => e.stopPropagation()} onClick={quit}>
+          <button className="btn btn-ghost pointer-events-auto shrink-0 bg-night/60 !min-h-10 !px-4 !text-sm backdrop-blur sm:!min-h-12 sm:!px-6" onPointerDown={(e) => e.stopPropagation()} onClick={quit}>
             Terminar
           </button>
         </div>
@@ -468,7 +468,7 @@ export default function Penalties({ match }: { match?: MatchTurn } = {}) {
       )}
 
       {touch ? (
-        <div className={`pointer-events-none absolute inset-x-0 ${match ? "top-[calc(var(--nav-h)+150px)]" : "top-[calc(var(--nav-h)+132px)]"} transition-opacity duration-200 ${ui.phase === "charge" ? "opacity-100" : "opacity-60"}`} aria-hidden>
+        <div className={`pointer-events-none absolute inset-x-0 ${match ? "top-[calc(var(--nav-h)+150px)]" : "top-[calc(var(--nav-h)+132px)] sm:top-[calc(var(--nav-h)+176px)]"} transition-opacity duration-200 ${ui.phase === "charge" ? "opacity-100" : "opacity-60"}`} aria-hidden>
           <div className="wrap">
             <div className="flex items-baseline justify-between text-[11px] font-semibold uppercase tracking-wider text-chalk-2">
               <span>Potencia</span>

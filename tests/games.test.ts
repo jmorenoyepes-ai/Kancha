@@ -74,8 +74,8 @@ describe("juegos: anti-trampa y cupones", () => {
     expect(st.coupons).toHaveLength(0);
   });
 
-  it("tanda de penales: puntaje máximo 3, tiempo mínimo y cupón TANDA", async () => {
-    expect((await call({ action: "finish", token: await tokenFrom("tanda", 600000), score: 4 })).status).toBe(400);
+  it("tanda de penales: puntaje máximo 5, tiempo mínimo y cupón TANDA", async () => {
+    expect((await call({ action: "finish", token: await tokenFrom("tanda", 600000), score: 6 })).status).toBe(400);
     expect((await call({ action: "finish", token: await tokenFrom("tanda", 8000), score: 3 })).status).toBe(400);
     st.session = { uid: "u2", role: "CUSTOMER", name: "Hincha" };
     const d = await (await call({ action: "finish", token: await tokenFrom("tanda", 60000), score: 2 })).json();

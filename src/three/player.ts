@@ -28,16 +28,18 @@ export const POSES = {
     lForearm: [-18, 0, 0], rForearm: [-18, 0, 0],
     spine: [3, 0, 0], head: [-4, 0, 0],
   },
-  // arquero listo: rodillas flexionadas, brazos abiertos a los lados con los codos por fuera del cuerpo
-  // (si el brazo baja pegado al torso, de frente el antebrazo parece salir del pecho: "cuatro brazos")
+  // arquero listo, como en una foto de partido: rodillas flexionadas, brazos bajos y adelantados, codos un poco
+  // abiertos y manos a la altura de la cadera, listas para lanzarse. Antes los brazos iban casi horizontales y
+  // doblados hacia arriba, y parecía un cangrejo. Los codos siguen por fuera del cuerpo: si el brazo baja pegado
+  // al torso, de frente el antebrazo parece salir del pecho ("cuatro brazos").
   ready: {
     drop: 0.08,
-    spine: [14, 0, 0], chest: [5, 0, 0], head: [-16, 0, 0],
+    spine: [16, 0, 0], chest: [6, 0, 0], head: [-18, 0, 0],
     lThigh: [-26, 0, -6], rThigh: [-26, 0, 6],
     lShin: [36, 0, 0], rShin: [36, 0, 0],
     lFoot: [-10, 0, 0], rFoot: [-10, 0, 0],
-    lUpperArm: [-10, 0, 34], rUpperArm: [-10, 0, -34],
-    lForearm: [-40, 0, -6], rForearm: [-40, 0, 6],
+    lUpperArm: [-34, 0, 12], rUpperArm: [-34, 0, -12],
+    lForearm: [-30, 0, -14], rForearm: [-30, 0, 14],
   },
   // estirada: brazos por encima de la cabeza, una pierna recogida (el lado lo da el giro del cuerpo)
   dive: {

@@ -13,11 +13,12 @@ const Keeper = dynamic(() => import("./Keeper"), { ssr: false });
 const RULES = GAMES.tanda;
 const LEVELS = Object.keys(SHOOTOUT_LEVELS) as Level[];
 // probabilidad de ganar de un jugador promedio (ver tests/shootout.test.ts)
-const ODDS: Record<Level, string> = { facil: "7 de cada 10", medio: "1 de cada 2", dificil: "1 de cada 4" };
+const ODDS: Record<Level, string> = { facil: "7 de cada 10", medio: "1 de cada 2", dificil: "1 de cada 5", imposible: "1 de cada 70" };
 const BLURB: Record<Level, string> = {
   facil: "Arquero lento y cobros suaves al medio.",
   medio: "Arquero que lee el tiro y cobros con efecto.",
   dificil: "Arquero rapidísimo y cobros a las esquinas.",
+  imposible: "Casi siempre adivina. Remates a la escuadra.",
 };
 
 type Stage = "setup" | "toss" | "play" | "end";
@@ -184,15 +185,15 @@ export default function Shootout() {
             <h1 className="display mt-2 text-[2.4rem] leading-none sm:text-6xl">Cinco cobros por lado</h1>
             <p className="mt-3 text-chalk-2">
               Pateas y atajas por turnos, como en una tanda de verdad. Una moneda decide quién empieza. Si siguen empatados después de cinco, muerte súbita. Gana en
-              medio o en difícil y te llevas {RULES.percent}% de descuento.
+              medio o más y te llevas {RULES.percent}% de descuento.
             </p>
-            <div className="mt-6 grid gap-3 sm:grid-cols-3" role="list">
+            <div className="mt-6 grid gap-3 sm:grid-cols-2" role="list">
               {LEVELS.map((l) => (
                 <button
                   key={l}
                   role="listitem"
                   onClick={() => begin(l)}
-                  className="group rounded-[20px] border border-line bg-night p-4 text-left transition-[transform,border-color] duration-150 ease-out active:scale-[0.97] hover:border-chalk/40 motion-reduce:active:scale-100"
+                  className={`group rounded-[20px] border bg-night p-4 text-left transition-[transform,border-color] duration-150 ease-out active:scale-[0.97] hover:border-chalk/40 motion-reduce:active:scale-100 ${l === "imposible" ? "border-burgundy-2/70" : "border-line"}`}
                 >
                   <span className="flex items-baseline justify-between">
                     <span className="display text-3xl">{SHOOTOUT_LEVELS[l].label}</span>
@@ -214,7 +215,7 @@ export default function Shootout() {
         score={points}
         unit={RULES.unit}
         goal={RULES.goal}
-        hint={status.winner === "jugador" ? (level === "facil" ? "Gana en medio o difícil para llevarte el cupón." : undefined) : "La tanda es así. Prueba otra vez o baja la dificultad."}
+        hint={status.winner === "jugador" ? (level === "facil" ? "Gana en medio o más para llevarte el cupón." : undefined) : "La tanda es así. Prueba otra vez o baja la dificultad."}
         result={session.result}
         onRetry={() => {
           setModal(false);
