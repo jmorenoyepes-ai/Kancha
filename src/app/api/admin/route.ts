@@ -16,7 +16,13 @@ const schema = z.discriminatedUnion("action", [
     compareAt: z.number().int().min(0).nullable().optional(),
     active: z.boolean().optional(),
     featured: z.boolean().optional(),
+    name: z.string().trim().min(3, "Mínimo 3 letras.").max(80).optional(),
+    subtitle: z.string().trim().min(2).max(80).optional(),
+    description: z.string().trim().min(10, "Mínimo 10 letras.").max(2000).optional(),
+    colorName: z.string().trim().min(2).max(40).optional(),
     stock: z.record(z.string(), z.number().int().min(0).max(9999)).optional(),
+    /** tallas nuevas para agregar al producto, con su stock inicial */
+    addSizes: z.array(z.object({ size: z.string().trim().min(1).max(10), stock: z.number().int().min(0).max(9999) })).optional(),
   }),
   z.object({
     action: z.literal("product.create"),
@@ -79,9 +85,27 @@ export async function POST(req: Request) {
 
   switch (d.action) {
     case "product.update": {
-      const { id, stock, ...rest } = d;
-      await prisma.product.update({ where: { id }, data: rest });
-      if (stock) for (const [variantId, n] of Object.entries(stock)) await prisma.variant.update({ where: { id: variantId }, data: { stock: n } });
+      // "action" no es un campo del producto: si se manda a la base, Prisma rechaza toda la edición
+      const { id, stock, addSizes, action: _action, compareAt, ...rest } = d;
+      void _action;
+      const product = await prisma.product.findUnique({ where: { id }, include: { variants: true } });
+      if (!product) return fail("Producto no encontrado.", 404);
+      const price = rest.price ?? product.price;
+      // el precio "antes" solo tiene sentido si es mayor que el precio actual
+      if (compareAt !== undefined && compareAt !== null && compareAt > 0 && compareAt <= price)
+        return fail("El precio de antes debe ser mayor que el precio actual.", 422, { compareAt: "Debe ser mayor que el precio." });
+      await prisma.product.update({ where: { id }, data: { ...rest, ...(compareAt !== undefined ? { compareAt: compareAt || null } : {}) } });
+      if (stock) {
+        const own = new Set(product.variants.map((v) => v.id));
+        for (const [variantId, n] of Object.entries(stock)) {
+          if (!own.has(variantId)) return fail("Una de las tallas no pertenece a este producto.", 422);
+          await prisma.variant.update({ where: { id: variantId }, data: { stock: n } });
+        }
+      }
+      for (const a of addSizes ?? []) {
+        if (product.variants.some((v) => v.size.toLowerCase() === a.size.toLowerCase())) return fail(`La talla ${a.size} ya existe.`, 409);
+        await prisma.variant.create({ data: { productId: id, size: a.size, stock: a.stock, sku: `${product.slug}-${a.size}`.toUpperCase().replace(/[^A-Z0-9]+/g, "-") } });
+      }
       return ok();
     }
     case "product.create": {
@@ -112,14 +136,21 @@ export async function POST(req: Request) {
     case "order.status": {
       const order = await prisma.order.findUnique({ where: { id: d.id }, include: { items: true } });
       if (!order) return fail("Pedido no encontrado.", 404);
-      // Al cancelar se devuelve el stock
-      if (d.status === "CANCELLED" && order.status !== "CANCELLED") {
-        for (const it of order.items) {
-          if (!it.productId) continue;
-          await prisma.variant.updateMany({ where: { productId: it.productId, size: it.size }, data: { stock: { increment: it.qty } } });
+      if (order.status === d.status) return ok();
+      // un pedido cancelado o entregado ya no cambia (el stock ya se devolvió o el producto ya salió)
+      if (order.status === "CANCELLED") return fail("Este pedido está cancelado: no se puede reactivar. Crea uno nuevo.", 409);
+      if (order.status === "DELIVERED") return fail("Este pedido ya fue entregado: no se puede cambiar.", 409);
+      // Al cancelar se devuelve el stock y el uso del cupón, todo junto o nada
+      await prisma.$transaction(async (tx) => {
+        if (d.status === "CANCELLED") {
+          for (const it of order.items) {
+            if (!it.productId) continue;
+            await tx.variant.updateMany({ where: { productId: it.productId, size: it.size }, data: { stock: { increment: it.qty } } });
+          }
+          if (order.couponCode) await tx.coupon.updateMany({ where: { code: order.couponCode, uses: { gt: 0 } }, data: { uses: { decrement: 1 } } });
         }
-      }
-      await prisma.order.update({ where: { id: d.id }, data: { status: d.status } });
+        await tx.order.update({ where: { id: d.id }, data: { status: d.status } });
+      });
       return ok();
     }
     case "coupon.create": {

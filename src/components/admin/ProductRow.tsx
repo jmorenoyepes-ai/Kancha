@@ -9,6 +9,8 @@ type P = {
   id: string;
   slug: string;
   name: string;
+  subtitle: string;
+  description: string;
   colorName: string;
   category: string;
   price: number;
@@ -27,7 +29,10 @@ export default function ProductRow({ p }: { p: P }) {
   const [price, setPrice] = useState(String(p.price));
   const [compare, setCompare] = useState(p.compareAt ? String(p.compareAt) : "");
   const [stock, setStock] = useState<Record<string, string>>(Object.fromEntries(p.variants.map((v) => [v.id, String(v.stock)])));
+  const [info, setInfo] = useState({ name: p.name, subtitle: p.subtitle, description: p.description, colorName: p.colorName });
+  const [newSize, setNewSize] = useState({ size: "", stock: "0" });
   const totalStock = p.variants.reduce((a, v) => a + v.stock, 0);
+  const sizeExists = p.variants.some((v) => v.size.toLowerCase() === newSize.size.trim().toLowerCase());
 
   return (
     <div className={`rounded-[18px] border border-line ${p.active ? "" : "opacity-60"}`}>
@@ -51,6 +56,24 @@ export default function ProductRow({ p }: { p: P }) {
       {open && (
         <div className="grid gap-6 border-t border-line p-5 lg:grid-cols-[1fr_1.4fr]">
           <div className="space-y-4">
+            <div className="field">
+              <label htmlFor={`nm-${p.id}`}>Nombre</label>
+              <input id={`nm-${p.id}`} className="input" value={info.name} maxLength={80} onChange={(e) => setInfo({ ...info, name: e.target.value })} />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="field">
+                <label htmlFor={`sb-${p.id}`}>Subtítulo</label>
+                <input id={`sb-${p.id}`} className="input" value={info.subtitle} maxLength={80} onChange={(e) => setInfo({ ...info, subtitle: e.target.value })} />
+              </div>
+              <div className="field">
+                <label htmlFor={`cn-${p.id}`}>Color (nombre)</label>
+                <input id={`cn-${p.id}`} className="input" value={info.colorName} maxLength={40} onChange={(e) => setInfo({ ...info, colorName: e.target.value })} />
+              </div>
+            </div>
+            <div className="field">
+              <label htmlFor={`ds-${p.id}`}>Descripción</label>
+              <textarea id={`ds-${p.id}`} className="input min-h-24" value={info.description} maxLength={2000} onChange={(e) => setInfo({ ...info, description: e.target.value })} />
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="field">
                 <label htmlFor={`pr-${p.id}`}>Precio (COP)</label>
@@ -62,8 +85,8 @@ export default function ProductRow({ p }: { p: P }) {
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button className="chip" data-on={p.active} onClick={() => act({ action: "product.update", id: p.id, active: !p.active }, p.active ? "Producto oculto" : "Producto visible")}>
-                {p.active ? "Visible en tienda" : "Oculto"}
+              <button className="chip" data-on={p.active} onClick={() => act({ action: "product.update", id: p.id, active: !p.active }, p.active ? "Producto deshabilitado: ya no se ve ni se puede comprar" : "Producto habilitado en la tienda")}>
+                {p.active ? "Habilitado · clic para deshabilitar" : "Deshabilitado · clic para habilitar"}
               </button>
               <button className="chip" data-on={p.featured} onClick={() => act({ action: "product.update", id: p.id, featured: !p.featured }, "Actualizado")}>
                 {p.featured ? "Destacado" : "No destacado"}
@@ -89,6 +112,27 @@ export default function ProductRow({ p }: { p: P }) {
                 </label>
               ))}
             </div>
+            <div className="mt-3 flex flex-wrap items-end gap-2">
+              <div className="field !mt-0">
+                <label htmlFor={`ns-${p.id}`}>Nueva talla</label>
+                <input id={`ns-${p.id}`} className="input !w-28" value={newSize.size} maxLength={10} placeholder="Ej. 44" onChange={(e) => setNewSize({ ...newSize, size: e.target.value })} />
+              </div>
+              <div className="field !mt-0">
+                <label htmlFor={`nq-${p.id}`}>Stock</label>
+                <input id={`nq-${p.id}`} className="input !w-24" inputMode="numeric" value={newSize.stock} onChange={(e) => setNewSize({ ...newSize, stock: e.target.value.replace(/D/g, "") })} />
+              </div>
+              <button
+                className="btn btn-ghost"
+                disabled={pending || !newSize.size.trim() || sizeExists}
+                onClick={async () => {
+                  const d = await act({ action: "product.update", id: p.id, addSizes: [{ size: newSize.size.trim().toUpperCase(), stock: +newSize.stock || 0 }] }, "Talla agregada");
+                  if (!d?.error) setNewSize({ size: "", stock: "0" });
+                }}
+              >
+                Agregar talla
+              </button>
+              {sizeExists && <p className="w-full text-xs text-[#e07a86]">Esa talla ya existe.</p>}
+            </div>
             <button
               className="btn btn-primary mt-4"
               disabled={pending}
@@ -97,6 +141,7 @@ export default function ProductRow({ p }: { p: P }) {
                   {
                     action: "product.update",
                     id: p.id,
+                    ...info,
                     price: +price,
                     compareAt: compare ? +compare : null,
                     stock: Object.fromEntries(Object.entries(stock).map(([k, v]) => [k, +v || 0])),

@@ -26,6 +26,8 @@ export default async function Products({ searchParams }: { searchParams: Promise
               id: p.id,
               slug: p.slug,
               name: p.name,
+              subtitle: p.subtitle,
+              description: p.description,
               colorName: p.colorName,
               category: p.category,
               price: p.price,
