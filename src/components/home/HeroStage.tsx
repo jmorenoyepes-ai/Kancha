@@ -48,7 +48,7 @@ function Ball({ shared, reduce }: { shared: React.MutableRefObject<Shared>; redu
     const { progress, pointer, mobile } = shared.current;
 
     // en celular el balón es más pequeño para que tenga espacio de rodar arriba del texto
-    const sc = mobile ? 0.62 : 0.8;
+    const sc = mobile ? 0.7 : 0.9;
     const r = R * sc;
     g.scale.setScalar(sc);
 
@@ -70,17 +70,17 @@ function Ball({ shared, reduce }: { shared: React.MutableRefObject<Shared>; redu
       }
     }
 
-    // recorrido con el scroll: de la derecha (hero) a la izquierda (reglas de la casa);
+    // recorrido con el scroll: del centro (hero, la escena es la protagonista) a la izquierda (reglas de la casa);
     // en celular rueda de lado a lado por la franja de arriba, encima del texto
     const t = THREE.MathUtils.smoothstep(progress, mobile ? 0.05 : 0.15, mobile ? 0.75 : 0.85);
-    const startX = mobile ? 0.2 : 1.75;
+    const startX = mobile ? 0.2 : -0.2;
     const endX = mobile ? -0.75 : -2.3;
     const x = THREE.MathUtils.lerp(startX, endX, t);
     const z = THREE.MathUtils.lerp(0, mobile ? 0.3 : 0.6, t);
     const prevX = g.position.x;
     g.position.x = THREE.MathUtils.damp(g.position.x, x, 6, dt);
     g.position.z = THREE.MathUtils.damp(g.position.z, z, 6, dt);
-    const lift = mobile ? THREE.MathUtils.lerp(2.15, 2.35, t) : 0;
+    const lift = mobile ? THREE.MathUtils.lerp(1.35, 1.6, t) : 0;
     g.position.y = p.y + lift;
 
     // rodar de verdad: el giro corresponde a la distancia recorrida
@@ -125,82 +125,150 @@ function Ball({ shared, reduce }: { shared: React.MutableRefObject<Shared>; redu
 
 const BOOT_SIZE = 2.5;
 
-// perfil de la pierna con media (radio, altura) desde el tobillo hasta la rodilla, en unidades del guayo
-const LEG_PROFILE = [
-  [0.3, -0.2], [0.34, 0], [0.37, 0.4], [0.42, 1], [0.52, 1.8], [0.56, 2.4], [0.52, 3.1], [0.47, 3.9], [0.48, 4.8],
+// perfiles torneados (radio, altura) en unidades del guayo. Canilla: tobillo fino, pantorrilla, media hasta
+// debajo de la rodilla y la rodilla en piel. El muslo va aparte porque gira desde la cadera.
+const SOCK_PROFILE = [
+  [0.29, -0.2], [0.32, 0], [0.35, 0.45], [0.42, 1.05], [0.52, 1.75], [0.56, 2.25], [0.53, 2.8], [0.48, 3.3], [0.475, 3.42],
 ].map(([r, y]) => new THREE.Vector2(r, y));
-const BAND_PROFILE = [[0.515, 3.0], [0.51, 3.18], [0.505, 3.36]].map(([r, y]) => new THREE.Vector2(r, y));
+const BAND_PROFILE = [[0.52, 2.86], [0.51, 3.06], [0.495, 3.26]].map(([r, y]) => new THREE.Vector2(r, y));
+const KNEE_PROFILE = [[0.46, 3.36], [0.47, 3.6], [0.5, 3.95], [0.52, 4.25]].map(([r, y]) => new THREE.Vector2(r, y));
+const KNEE_Y = 4.0;
+// muslo: de la rodilla (0) a la cadera (1), con la pantaloneta en la parte de arriba
+const THIGH_PROFILE = [[0.5, -0.05], [0.56, 0.2], [0.66, 0.5], [0.72, 0.7], [0.74, 1.3]].map(([r, y]) => new THREE.Vector2(r, y));
+const SHORTS_PROFILE = [[0.8, 0.62], [0.82, 0.7], [0.86, 1.3]].map(([r, y]) => new THREE.Vector2(r, y));
+const SKIN = "#7a4a30";
 
-/** Pierna del jugador: media vinotinto (contrasta con el guayo lima y no tapa los íconos del menú) con una franja lima, sale del cuello del guayo y se pierde arriba del cuadro */
-function Leg({ len, half }: { len: number; half: number }) {
-  const sock = useMemo(() => new THREE.LatheGeometry(LEG_PROFILE, 40), []);
-  const band = useMemo(() => new THREE.LatheGeometry(BAND_PROFILE, 40), []);
+// la pierna sale del cuello del guayo (cerca del talón, hacia -x en el modelo)
+const legMatrix = (len: number, half: number) =>
+  new THREE.Matrix4().compose(new THREE.Vector3(-len * 0.2, half * 0.55, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, 0.18)), new THREE.Vector3(1, 1, 0.86));
+
+/** canalé de la media: rayas verticales como relieve (se repiten alrededor de la pierna) */
+function useRibTexture() {
+  return useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = 16;
+    c.height = 4;
+    const ctx = c.getContext("2d")!;
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, 16, 4);
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, 8, 4);
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(28, 1);
+    return t;
+  }, []);
+}
+
+/** Canilla del jugador: media vinotinto con canalé y franja lima (contrasta con el guayo y no tapa los íconos del menú), rodilla en piel */
+function Shin({ len, half, ribs }: { len: number; half: number; ribs: THREE.Texture }) {
+  const geo = useMemo(
+    () => ({ sock: new THREE.LatheGeometry(SOCK_PROFILE, 44), band: new THREE.LatheGeometry(BAND_PROFILE, 44), knee: new THREE.LatheGeometry(KNEE_PROFILE, 44) }),
+    [],
+  );
+  const m = useMemo(() => legMatrix(len, half), [len, half]);
   return (
-    // el cuello del guayo queda cerca del talón (el talón está hacia -x en el modelo)
-    <group position={[-len * 0.2, half * 0.55, 0]} rotation={[0, 0, 0.18]} scale={[1, 1, 0.86]}>
-      <mesh geometry={sock} castShadow>
-        <meshStandardMaterial color="#7d2533" roughness={0.88} />
+    <group matrix={m} matrixAutoUpdate={false}>
+      <mesh geometry={geo.sock} castShadow>
+        <meshStandardMaterial color="#7d2533" roughness={0.9} bumpMap={ribs} bumpScale={0.9} />
       </mesh>
-      <mesh geometry={band}>
-        <meshStandardMaterial color="#8fd64a" roughness={0.8} />
+      <mesh geometry={geo.band}>
+        <meshStandardMaterial color="#8fd64a" roughness={0.85} bumpMap={ribs} bumpScale={0.9} />
+      </mesh>
+      <mesh geometry={geo.knee} castShadow>
+        <meshStandardMaterial color={SKIN} roughness={0.6} />
       </mesh>
     </group>
   );
 }
+
 const ease = THREE.MathUtils.smoothstep;
+const Y = new THREE.Vector3(0, 1, 0);
 
 /**
- * Guayo KANCHA pisando el balón (la pose de la foto de producto). Al bajar, toma impulso y patea:
- * el contacto coincide con el momento en que el balón empieza a rodar hacia la izquierda.
+ * Guayo KANCHA pisando el balón (la pose de la foto de producto). Al bajar, el jugador patea como de verdad:
+ * la pierna tiene cadera y rodilla. Impulso: el muslo va un poco atrás y la rodilla se dobla (el talón sube).
+ * Golpe: la rodilla se estira de golpe y el pie pasa por el balón justo cuando empieza a rodar.
+ * Remate: el muslo sigue de largo y la cadera avanza, y la pierna sale por arriba del cuadro.
  */
 function Boot({ shared, reduce, config }: { shared: React.MutableRefObject<Shared>; reduce: boolean; config: Record<string, unknown> }) {
   const obj = useProductModel("boot", config, BOOT_SIZE);
-  const group = useRef<THREE.Group>(null);
+  const hip = useRef<THREE.Group>(null);
+  const knee = useRef<THREE.Group>(null);
+  const content = useRef<THREE.Group>(null);
+  const thigh = useRef<THREE.Group>(null);
+  const ribs = useRibTexture();
   // alto del guayo: la suela se apoya justo encima del balón
   const size = useMemo(() => (obj ? new THREE.Box3().setFromObject(obj).getSize(new THREE.Vector3()) : new THREE.Vector3(2.5, 1, 1)), [obj]);
   const half = size.y / 2;
+  const geo = useMemo(() => ({ thigh: new THREE.LatheGeometry(THIGH_PROFILE, 44), shorts: new THREE.LatheGeometry(SHORTS_PROFILE, 44) }), []);
   const t0 = useRef(0);
-  const tmp = useMemo(() => ({ rest: new THREE.Euler(0.05, Math.PI + 0.5, -0.2), q: new THREE.Quaternion(), z: new THREE.Quaternion(), axis: new THREE.Vector3(0, 0, 1) }), []);
+  const tmp = useMemo(() => {
+    const qRest = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.05, Math.PI + 0.5, -0.2));
+    return { qRest, rot: new THREE.Matrix4().makeRotationFromQuaternion(qRest), leg: legMatrix(size.x, half), m: new THREE.Matrix4(), k: new THREE.Vector3(), dir: new THREE.Vector3() };
+  }, [size.x, half]);
 
-  useFrame((state, rawDt) => {
-    const g = group.current;
-    if (!g) return;
+  useFrame((_, rawDt) => {
+    const h = hip.current, kn = knee.current, c = content.current, th = thigh.current;
+    if (!h || !kn || !c || !th) return;
     const dt = Math.min(rawDt, 1 / 30);
-    const { progress, ball, scale: sc, mobile } = shared.current;
+    const { progress, ball, scale: sc } = shared.current;
     t0.current += dt;
-    // la pose sigue al balón: la suela delantera sobre la parte de arriba
     // la punta (hacia la izquierda) pisa el balón y el talón queda arriba, como en una foto de producto
     const rest = new THREE.Vector3(ball.x + 0.55 * sc, ball.y + (R + half - 0.2) * sc, ball.z + 0.05);
-    g.scale.setScalar(sc);
-    if (reduce) {
+    // rodilla (relativa al guayo en reposo) y cadera, un muslo más arriba
+    const { k, m, dir } = tmp;
+    m.copy(tmp.rot).scale(new THREE.Vector3(sc, sc, sc)).multiply(tmp.leg);
+    k.set(0, KNEE_Y, 0).applyMatrix4(m);
+    const thighLen = 4.3 * sc;
+    const hipRest = new THREE.Vector3(rest.x + k.x + 0.35 * sc, rest.y + k.y + thighLen, rest.z);
+    const kneeLocal = new THREE.Vector3(rest.x + k.x - hipRest.x, rest.y + k.y - hipRest.y, 0);
+
+    let thighA = 0, flex = 0, follow = 0, wind = 0;
+    if (!reduce) {
+      // impulso (0 a 0,1) · latigazo de la rodilla hasta el balón (0,1 a 0,15, cuando el balón arranca) · remate (0,15 a 0,38)
+      wind = ease(progress, 0.0, 0.1);
+      const extend = ease(progress, 0.1, 0.15);
+      follow = ease(progress, 0.15, 0.38);
+      thighA = 0.06 * wind * (1 - extend) - 0.95 * follow;
+      flex = 0.3 * wind * (1 - extend);
+      h.visible = follow < 0.999;
+    } else {
       // sin movimiento: pisa el balón y desaparece cuando el balón empieza a rodar
-      g.position.copy(rest);
-      g.rotation.set(0.05, Math.PI + 0.5, -0.2);
-      g.visible = progress < 0.12;
-      return;
+      h.visible = progress < 0.12;
     }
-    // la patada es un péndulo desde la cadera (fuera del cuadro, arriba): pierna y guayo giran juntos
-    // impulso (0 a 0,07): el pie se va atrás, a la derecha · patada (0,07 a 0,17): barre hacia la izquierda y sale por arriba
-    // el pie pasa por el balón (ángulo 0) justo cuando el balón empieza a rodar (~15 %), y la cadera avanza con la patada
-    const wind = ease(progress, 0.0, 0.1);
-    const swing = ease(progress, 0.1, 0.24);
-    const breathe = Math.sin(t0.current * 1.3) * 0.015 * (1 - wind);
-    const L = 4.4 * sc;
-    const px = rest.x + (0.5 - swing * 2.6) * sc, py = rest.y + L + swing * 1.2 * sc;
-    const theta = 0.4 * wind - 1.3 * swing;
-    const c = Math.cos(theta), sn = Math.sin(theta);
-    const dx = rest.x - px, dy = rest.y - py;
-    g.position.set(px + dx * c - dy * sn, py + dx * sn + dy * c + breathe, rest.z + swing * 0.6);
-    // giro en el plano de la pantalla (eje z del mundo) sobre la pose de reposo
-    g.quaternion.setFromEuler(tmp.rest).premultiply(tmp.z.setFromAxisAngle(tmp.axis, theta));
-    g.visible = swing < 0.999;
+    const breathe = reduce ? 0 : Math.sin(t0.current * 1.3) * 0.015 * (1 - wind);
+    h.position.set(hipRest.x - follow * 2.2 * sc, hipRest.y + follow * 1.4 * sc + breathe, hipRest.z + follow * 0.6);
+    h.rotation.set(0, 0, thighA);
+    kn.position.copy(kneeLocal);
+    kn.rotation.set(0, 0, flex);
+    c.position.set(-k.x, -k.y, -k.z);
+    c.quaternion.copy(tmp.qRest);
+    c.scale.setScalar(sc);
+    // el muslo va de la rodilla a la cadera (y sigue hacia arriba, fuera del cuadro)
+    dir.copy(kneeLocal).negate().normalize();
+    th.position.copy(kneeLocal);
+    th.quaternion.setFromUnitVectors(Y, dir);
+    th.scale.set(sc, kneeLocal.length(), sc * 0.9);
   });
 
   if (!obj) return null;
   return (
-    <group ref={group}>
-      <primitive object={obj} />
-      <Leg len={size.x} half={half} />
+    <group ref={hip}>
+      <group ref={thigh}>
+        <mesh geometry={geo.thigh} castShadow>
+          <meshStandardMaterial color={SKIN} roughness={0.6} />
+        </mesh>
+        <mesh geometry={geo.shorts}>
+          <meshStandardMaterial color="#111614" roughness={0.75} />
+        </mesh>
+      </group>
+      <group ref={knee}>
+        <group ref={content}>
+          <primitive object={obj} />
+          <Shin len={size.x} half={half} ribs={ribs} />
+        </group>
+      </group>
     </group>
   );
 }
@@ -273,6 +341,15 @@ export default function HeroStage({ boot }: { boot?: HeroBoot | null }) {
   return (
     <section ref={wrap} className="relative h-[200svh]" aria-label="Presentación">
       <div ref={stageRef} className="sticky top-0 h-svh overflow-hidden bg-night">
+        {/* la marca, gigante y difuminada, detrás de la escena */}
+        <p
+          data-hero="ghost"
+          aria-hidden
+          className="display pointer-events-none absolute inset-x-0 top-[12svh] select-none text-center text-[34vw] leading-[0.8] tracking-[-0.02em] text-transparent md:top-[8svh] md:text-[25vw]"
+          style={{ WebkitTextStroke: "1.5px rgba(242,232,213,0.16)", backgroundImage: "linear-gradient(180deg, rgba(242,232,213,0.07), rgba(242,232,213,0) 75%)", WebkitBackgroundClip: "text", backgroundClip: "text" }}
+        >
+          KANCHA
+        </p>
         <Canvas
           className="!absolute inset-0"
           dpr={[1, 1.75]}
@@ -295,13 +372,13 @@ export default function HeroStage({ boot }: { boot?: HeroBoot | null }) {
           {boot && <Boot shared={shared} reduce={reduce} config={boot.config} />}
           <CameraRig shared={shared} />
         </Canvas>
-        {/* viñeta para legibilidad del texto */}
+        {/* viñeta: la escena queda iluminada al centro y el texto de abajo se lee sobre oscuro */}
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              "radial-gradient(120% 80% at 70% 40%, transparent 30%, rgba(7,16,11,0.55) 70%, #07100b 100%), linear-gradient(90deg, rgba(7,16,11,0.85) 0%, rgba(7,16,11,0.2) 55%, transparent 70%)",
+              "radial-gradient(95% 75% at 50% 42%, transparent 35%, rgba(7,16,11,0.55) 75%, #07100b 100%), linear-gradient(0deg, rgba(7,16,11,0.9) 0%, rgba(7,16,11,0.35) 24%, transparent 42%)",
           }}
         />
       </div>
@@ -310,14 +387,17 @@ export default function HeroStage({ boot }: { boot?: HeroBoot | null }) {
       <div aria-hidden className="pointer-events-none sticky top-0 -mt-[100svh] h-svh bg-gradient-to-t from-night via-night/70 via-45% to-transparent to-70% md:hidden" />
       <div className="relative z-10 -mt-[100svh]">
         {/* Pantalla 1: hero */}
-        <div className="wrap relative flex h-svh flex-col justify-end pb-[12svh] md:justify-center md:pb-0">
-          <div ref={heroText} className="max-w-[440px]">
-            <p data-hero="eyebrow" className="eyebrow">Diseñado en Medellín</p>
-            <h1 className="display mt-4 text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.92]">
-              <span data-hero="title" className="block">Equipamiento de fútbol</span>
-            </h1>
-            <p data-hero="body" className="mt-4 max-w-[24rem] text-chalk-2">Camisetas, guayos y balones de marca propia. Envío a toda Colombia.</p>
-            <div data-hero="cta" className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
+        {/* la escena manda en el centro; el texto se arrima a las esquinas de abajo */}
+        <div className="wrap relative flex h-svh flex-col justify-end pb-[12svh] md:pb-[7svh]">
+          <div ref={heroText} className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+            <div className="max-w-[340px]">
+              <p data-hero="eyebrow" className="eyebrow">Diseñado en Medellín</p>
+              <h1 className="display mt-3 text-[clamp(2.2rem,3.4vw,3.2rem)] leading-[0.92]">
+                <span data-hero="title" className="block">Equipamiento de fútbol</span>
+              </h1>
+              <p data-hero="body" className="mt-3 text-sm text-chalk-2">Camisetas, guayos y balones de marca propia. Envío a toda Colombia.</p>
+            </div>
+            <div data-hero="cta" className="flex flex-wrap items-center gap-x-6 gap-y-3 md:flex-row-reverse">
               <Link href="/tienda" className="btn btn-primary">
                 Ver la tienda <IconArrow size={18} />
               </Link>
@@ -326,7 +406,7 @@ export default function HeroStage({ boot }: { boot?: HeroBoot | null }) {
               </Link>
             </div>
           </div>
-          <ScrollHint hidden={scrolled} className="absolute inset-x-0 bottom-[3svh] hidden md:flex" />
+          <ScrollHint hidden={scrolled} className="absolute inset-x-0 bottom-[3svh] hidden lg:flex" />
         </div>
 
         {/* Pantalla 2: reglas de la casa (el balón rueda a la izquierda) */}
