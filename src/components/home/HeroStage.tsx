@@ -5,22 +5,28 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { Dust, Floodlight, Pitch, StudioEnv, useInView, useProductModel, useReducedMotion } from "../three/shared";
+import { Dust, Floodlight, Pitch, StudioEnv, useFontsReady, useInView, useProductModel, useReducedMotion } from "../three/shared";
+import { buildBall, normalize } from "@/three/models";
+import type { BallConfig } from "@/three/types";
 import { sfx } from "@/lib/sound";
 import { IconArrow, IconReturn, IconTruck } from "../icons";
 import ScrollHint from "../ScrollHint";
 
 gsap.registerPlugin(ScrollTrigger);
 
-const BALL = { kind: "soccer", primary: "#efe4cf", secondary: "#151515", seam: "#a99c80" };
+// en el hero va el balón hecho con three.js (32 paneles con costuras en relieve y laca), no el .glb del catálogo
+const BALL: BallConfig = { kind: "soccer", primary: "#efe4cf", secondary: "#151515", seam: "#a99c80" };
+// eje de giro del balón en reposo: inclinado, así los paneles pasan en diagonal y se nota que gira
+const SPIN_AXIS = new THREE.Vector3(0.85, 0.35, 0.4).normalize();
 const PITCH_Y = -1.6;
 const R = 1.05;
 
-type Shared = { progress: number; pointer: THREE.Vector2; mobile: boolean; ball: THREE.Vector3; scale: number; landedAt: number; smooth: number };
+type Shared = { progress: number; pointer: THREE.Vector2; mobile: boolean; ball: THREE.Vector3; scale: number; smooth: number };
 export type HeroBoot = { slug: string; name: string; colorName: string; price: number; config: Record<string, unknown> };
 
 function Ball({ shared, reduce }: { shared: React.MutableRefObject<Shared>; reduce: boolean }) {
-  const obj = useProductModel("ball", BALL, R * 2);
+  const fonts = useFontsReady();
+  const obj = useMemo(() => (fonts ? normalize(buildBall(BALL), R * 2) : null), [fonts]);
   const group = useRef<THREE.Group>(null);
   const spin = useRef<THREE.Group>(null);
   const shadow = useRef<THREE.Mesh>(null);
@@ -46,7 +52,7 @@ function Ball({ shared, reduce }: { shared: React.MutableRefObject<Shared>; redu
     });
   }, [obj]);
 
-  useFrame((state, rawDt) => {
+  useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 1 / 30);
     const g = group.current, s = spin.current;
     if (!g || !s) return;
@@ -54,7 +60,6 @@ function Ball({ shared, reduce }: { shared: React.MutableRefObject<Shared>; redu
     // el progreso del scroll llega con inercia: la patada no salta con cada tirón de la rueda
     shared.current.smooth = reduce ? shared.current.progress : THREE.MathUtils.damp(shared.current.smooth, shared.current.progress, 3.2, dt);
     const { smooth: progress, pointer, mobile } = shared.current;
-    if (p.landed && shared.current.landedAt < 0) shared.current.landedAt = state.clock.elapsedTime;
 
     // en celular el balón es más pequeño para que tenga espacio de rodar arriba del texto
     const sc = mobile ? 0.7 : 0.9;
@@ -81,15 +86,16 @@ function Ball({ shared, reduce }: { shared: React.MutableRefObject<Shared>; redu
 
     // recorrido con el scroll: del centro (hero, la escena es la protagonista) a la izquierda (reglas de la casa);
     // en celular rueda de lado a lado por la franja de arriba, encima del texto
-    // arranca justo cuando el pie lo golpea (ver Boot)
-    const t = THREE.MathUtils.smoothstep(progress, 0.19, mobile ? 0.8 : 0.9);
+    // sale disparado justo cuando el pie lo golpea (ver Boot) y frena rodando: así el pie no lo atraviesa en el remate
+    const u = THREE.MathUtils.clamp((progress - 0.19) / (mobile ? 0.38 : 0.42), 0, 1);
+    const t = 1 - Math.pow(1 - u, 3);
     const startX = mobile ? 0.2 : -0.2;
     const endX = mobile ? -0.75 : -2.3;
     const x = THREE.MathUtils.lerp(startX, endX, t);
     const z = THREE.MathUtils.lerp(0, mobile ? 0.3 : 0.6, t);
     const prevX = g.position.x;
-    g.position.x = THREE.MathUtils.damp(g.position.x, x, 6, dt);
-    g.position.z = THREE.MathUtils.damp(g.position.z, z, 6, dt);
+    g.position.x = THREE.MathUtils.damp(g.position.x, x, 10, dt);
+    g.position.z = THREE.MathUtils.damp(g.position.z, z, 10, dt);
     const lift = mobile ? THREE.MathUtils.lerp(1.35, 1.6, t) : 0;
     g.position.y = p.y + lift;
 
@@ -97,12 +103,12 @@ function Ball({ shared, reduce }: { shared: React.MutableRefObject<Shared>; redu
     shared.current.ball.copy(g.position);
     shared.current.scale = sc;
     const dx = g.position.x - prevX;
-    s.rotation.z -= dx / r;
+    s.rotateOnWorldAxis(Z_AXIS, -dx / r);
 
     // giro en reposo + inclinación hacia el puntero (resorte suave)
     if (!reduce) {
-      // mientras cae gira; ya en el piso lo frena la suela que lo pisa
-      if (!p.landed) s.rotation.y += dt * 2.2;
+      // gira y rueda siempre: rápido mientras cae y en el aire, sostenido en el piso
+      s.rotateOnWorldAxis(SPIN_AXIS, dt * (p.landed ? 1.25 : 2.4));
       tilt.current.x = THREE.MathUtils.damp(tilt.current.x, pointer.y * 0.12, 3, dt);
       tilt.current.y = THREE.MathUtils.damp(tilt.current.y, pointer.x * 0.18, 3, dt);
       g.rotation.x = tilt.current.x;
@@ -150,8 +156,17 @@ const SHORTS_PROFILE = [[0.8, 0.62], [0.82, 0.7], [0.86, 1.3]].map(([r, y]) => n
 const SKIN = "#7a4a30";
 
 // la pierna sale del cuello del guayo (cerca del talón, hacia -x en el modelo)
-const legMatrix = (len: number, half: number) =>
-  new THREE.Matrix4().compose(new THREE.Vector3(-len * 0.2, half * 0.55, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, 0.18)), new THREE.Vector3(1, 1, 0.86));
+type Collar = { x: number; top: number; z: number; rx: number; rz: number };
+/** la media nace dentro de la boca del guayo (medida del forro), con su mismo ancho y largo, y sube inclinada hacia el talón */
+const legMatrix = (c: Collar) => {
+  const sx = THREE.MathUtils.clamp(c.rx / 0.32, 0.6, 2);
+  const sz = THREE.MathUtils.clamp(c.rz / 0.32, sx / 1.25, sx * 1.1);
+  return new THREE.Matrix4().compose(
+    new THREE.Vector3(c.x, c.top - 0.12, c.z),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, 0.16)),
+    new THREE.Vector3(sx, 1, sz),
+  );
+};
 
 /** tejido de la media: canalé redondeado (onda, no rayas duras) con el grano irregular del punto */
 function useRibTexture() {
@@ -169,7 +184,7 @@ function useRibTexture() {
       for (let x = 0; x < W; x++) {
         const rib = 0.5 + 0.5 * Math.cos((x / W) * Math.PI * 2 * 4); // 4 costillas por mosaico
         const knit = 0.5 + 0.5 * Math.sin((y / H) * Math.PI * 2 * 16 + (x % 16 < 8 ? 0 : Math.PI)); // puntadas
-        const v = 150 + rib * 80 + knit * 14 + (rnd() - 0.5) * 22;
+        const v = 175 + rib * 45 + knit * 12 + (rnd() - 0.5) * 18;
         const i = (y * W + x) * 4;
         img.data[i] = img.data[i + 1] = img.data[i + 2] = Math.max(0, Math.min(255, v));
         img.data[i + 3] = 255;
@@ -184,12 +199,12 @@ function useRibTexture() {
 }
 
 /** Canilla del jugador: media vinotinto con canalé y franja lima (contrasta con el guayo y no tapa los íconos del menú), rodilla en piel */
-function Shin({ len, half, ribs }: { len: number; half: number; ribs: THREE.Texture }) {
+function Shin({ collar, ribs }: { collar: Collar; ribs: THREE.Texture }) {
   const geo = useMemo(
     () => ({ sock: new THREE.LatheGeometry(SOCK_PROFILE, 44), band: new THREE.LatheGeometry(BAND_PROFILE, 44), knee: new THREE.LatheGeometry(KNEE_PROFILE, 44) }),
     [],
   );
-  const m = useMemo(() => legMatrix(len, half), [len, half]);
+  const m = useMemo(() => legMatrix(collar), [collar]);
   return (
     <group matrix={m} matrixAutoUpdate={false}>
       <mesh geometry={geo.sock} castShadow>
@@ -206,13 +221,15 @@ function Shin({ len, half, ribs }: { len: number; half: number; ribs: THREE.Text
 }
 
 const ease = THREE.MathUtils.smoothstep;
+const Z_AXIS = new THREE.Vector3(0, 0, 1);
+
 const Y = new THREE.Vector3(0, 1, 0);
 
 /**
- * Guayo KANCHA pisando el balón (la pose de la foto de producto). Al bajar, el jugador patea como de verdad:
- * la pierna tiene cadera y rodilla. Impulso: el muslo va un poco atrás y la rodilla se dobla (el talón sube).
- * Golpe: la rodilla se estira de golpe y el pie pasa por el balón justo cuando empieza a rodar.
- * Remate: el muslo sigue de largo y la cadera avanza, y la pierna sale por arriba del cuadro.
+ * Pierna con el guayo KANCHA que patea el balón. Con la página quieta no está: solo entra cuando empieza el scroll.
+ * Tiene cadera y rodilla y barre en diagonal. Entrada e impulso: baja desde arriba a la derecha con la rodilla
+ * doblada (el talón sube). Golpe: la rodilla se estira de golpe y el empeine llega al balón por detrás justo cuando
+ * sale. Remate: el muslo sigue de largo hacia la cámara y la pierna sale por arriba del cuadro.
  */
 function Boot({ shared, reduce, config }: { shared: React.MutableRefObject<Shared>; reduce: boolean; config: Record<string, unknown> }) {
   const obj = useProductModel("boot", config, BOOT_SIZE);
@@ -224,12 +241,26 @@ function Boot({ shared, reduce, config }: { shared: React.MutableRefObject<Share
   // alto del guayo: la suela se apoya justo encima del balón
   const size = useMemo(() => (obj ? new THREE.Box3().setFromObject(obj).getSize(new THREE.Vector3()) : new THREE.Vector3(2.5, 1, 1)), [obj]);
   const half = size.y / 2;
+  // boca del guayo: la caja del forro (en el espacio del guayo, antes de montarlo en la escena)
+  const collar = useMemo<Collar>(() => {
+    const lining = obj?.getObjectByName("lining");
+    if (!obj || !lining) return { x: -size.x * 0.2, top: half * 0.55, z: 0, rx: 0.32, rz: 0.28 };
+    obj.updateMatrixWorld(true);
+    const b = new THREE.Box3().setFromObject(lining);
+    const c = b.getCenter(new THREE.Vector3()), d = b.getSize(new THREE.Vector3());
+    return { x: c.x, top: b.max.y, z: c.z, rx: d.x * 0.5 * 0.45, rz: d.z * 0.5 * 0.45 };
+  }, [obj, size.x, half]);
   const geo = useMemo(() => ({ thigh: new THREE.LatheGeometry(THIGH_PROFILE, 44), shorts: new THREE.LatheGeometry(SHORTS_PROFILE, 44) }), []);
-  const t0 = useRef(0);
+  // ejes del barrido: el impulso va atrás y al fondo; el remate sigue la salida del balón (a la izquierda)
+  const axes = useMemo(() => {
+    const ax = (deg: number) => new THREE.Vector3(Math.sin(deg * THREE.MathUtils.DEG2RAD), 0, Math.cos(deg * THREE.MathUtils.DEG2RAD));
+    return { back: ax(62), follow: ax(14) };
+  }, []);
   const tmp = useMemo(() => {
-    const qRest = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.05, Math.PI + 0.5, -0.2));
-    return { qRest, rot: new THREE.Matrix4().makeRotationFromQuaternion(qRest), leg: legMatrix(size.x, half), m: new THREE.Matrix4(), k: new THREE.Vector3(), dir: new THREE.Vector3() };
-  }, [size.x, half]);
+    // pose de golpe: la punta mira a la izquierda y un poco hacia la cámara, inclinada hacia abajo (golpe con el empeine)
+    const qRest = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.05, Math.PI + 0.2, -0.5));
+    return { qRest, rot: new THREE.Matrix4().makeRotationFromQuaternion(qRest), leg: legMatrix(collar), m: new THREE.Matrix4(), k: new THREE.Vector3(), dir: new THREE.Vector3() };
+  }, [collar]);
 
   // acabado del guayo en el hero: proyecta sombra sobre el balón (así se ve apoyado, no pegado encima) y la
   // capellada pierde el moteado del sombreado horneado, que de cerca parecía manchas
@@ -247,14 +278,12 @@ function Boot({ shared, reduce, config }: { shared: React.MutableRefObject<Share
     });
   }, [obj]);
 
-  useFrame((state, rawDt) => {
+  useFrame(() => {
     const h = hip.current, kn = knee.current, c = content.current, th = thigh.current;
     if (!h || !kn || !c || !th) return;
-    const dt = Math.min(rawDt, 1 / 30);
-    const { smooth: progress, ball, scale: sc, landedAt } = shared.current;
-    t0.current += dt;
-    // la punta (hacia la izquierda) pisa el balón y el talón queda arriba, como en una foto de producto
-    const rest = new THREE.Vector3(ball.x + 0.55 * sc, ball.y + (R + half - 0.2) * sc, ball.z + 0.05);
+    const { smooth: progress, ball, scale: sc } = shared.current;
+    // pose de golpe: el guayo detrás del balón (a la derecha), el empeine a la altura del centro
+    const rest = new THREE.Vector3(ball.x + 2.1 * sc, ball.y + 0.35 * sc, ball.z + 0.15 * sc);
     // rodilla (relativa al guayo en reposo) y cadera, un muslo más arriba
     const { k, m, dir } = tmp;
     m.copy(tmp.rot).scale(new THREE.Vector3(sc, sc, sc)).multiply(tmp.leg);
@@ -263,36 +292,36 @@ function Boot({ shared, reduce, config }: { shared: React.MutableRefObject<Share
     const hipRest = new THREE.Vector3(rest.x + k.x + 0.35 * sc, rest.y + k.y + thighLen, rest.z);
     const kneeLocal = new THREE.Vector3(rest.x + k.x - hipRest.x, rest.y + k.y - hipRest.y, 0);
 
-    // entrada: cuando el balón se asienta, la pierna baja desde arriba del cuadro con la rodilla doblada y apoya la
-    // suela; la rodilla se estira al final y la suela presiona un poco al tocar (frenado fuerte, sin rebote)
-    const landed = landedAt >= 0;
-    const kt = reduce ? 1 : landed ? THREE.MathUtils.clamp((state.clock.elapsedTime - landedAt - 0.3) / 2.6, 0, 1) : 0;
-    const enter = 1 - Math.pow(1 - kt, 3);
-    const up = 1 - enter;
-    const press = Math.sin(Math.PI * THREE.MathUtils.clamp((kt - 0.62) / 0.38, 0, 1)) * 0.04 * sc;
-
-    let thighA = 0, flex = 0, follow = 0, wind = 0;
+    // con la página quieta solo está el balón. Al bajar: la pierna entra desde arriba a la derecha ya tomando
+    // impulso (0 a 0,12), la rodilla se estira de golpe hasta el balón (0,12 a 0,19, cuando arranca) y remata
+    // por encima del cuadro (0,19 a 0,46). La "pose de golpe" es la de reposo del esqueleto.
+    const P = progress;
+    let thighA = 0, flex = 0, follow = 0, up = 1;
     if (!reduce) {
-      // impulso (0 a 0,13) · latigazo de la rodilla hasta el balón (0,13 a 0,19, cuando el balón arranca) · remate (0,19 a 0,46)
-      wind = ease(progress, 0.0, 0.13);
-      const extend = ease(progress, 0.13, 0.19);
-      follow = ease(progress, 0.19, 0.46);
-      thighA = 0.06 * wind * (1 - extend) - 0.95 * follow - 0.3 * up;
-      flex = 0.3 * wind * (1 - extend) + 0.6 * up;
-      h.visible = landed && follow < 0.999;
+      const enter = ease(P, 0.0, 0.11);
+      up = 1 - enter;
+      const back = ease(P, 0.02, 0.12);
+      const extend = ease(P, 0.12, 0.19);
+      follow = ease(P, 0.2, 0.5);
+      thighA = 0.05 * back * (1 - extend) - 0.95 * follow + 0.25 * up;
+      flex = 0.7 * back * (1 - extend) + 0.5 * up;
+      h.visible = P > 0.004 && follow < 0.999;
     } else {
-      // sin movimiento: pisa el balón y desaparece cuando el balón empieza a rodar
-      h.visible = progress < 0.12;
+      // sin movimiento: no hay patada, solo el balón
+      h.visible = false;
     }
-    const breathe = reduce ? 0 : Math.sin(t0.current * 1.3) * 0.012 * (1 - wind) * enter;
     h.position.set(
-      hipRest.x - follow * 2.2 * sc + up * 0.6 * sc,
-      hipRest.y + follow * 1.4 * sc + breathe + up * 4.2 * sc - press,
-      hipRest.z + follow * 0.6,
+      hipRest.x - follow * 2.2 * sc + up * 0.8 * sc,
+      hipRest.y + follow * 1.4 * sc + up * 5 * sc,
+      hipRest.z + follow * 0.6 - up * 1.5 * sc,
     );
-    h.rotation.set(0, 0, thighA);
+    // la pierna barre en diagonal (hacia atrás y al fondo en el impulso, adelante y hacia la cámara en el remate),
+    // no paralela a la pantalla: así el impulso se queda dentro del cuadro y la patada tiene profundidad
+    // en el golpe los ángulos valen 0, así que el cambio de eje no se nota
+    const swing = follow > 0 ? axes.follow : axes.back;
+    h.quaternion.setFromAxisAngle(swing, thighA);
     kn.position.copy(kneeLocal);
-    kn.rotation.set(0, 0, flex);
+    kn.quaternion.setFromAxisAngle(swing, flex);
     c.position.set(-k.x, -k.y, -k.z);
     c.quaternion.copy(tmp.qRest);
     c.scale.setScalar(sc);
@@ -317,7 +346,7 @@ function Boot({ shared, reduce, config }: { shared: React.MutableRefObject<Share
       <group ref={knee}>
         <group ref={content}>
           <primitive object={obj} />
-          <Shin len={size.x} half={half} ribs={ribs} />
+          <Shin collar={collar} ribs={ribs} />
         </group>
       </group>
     </group>
@@ -344,7 +373,7 @@ export default function HeroStage({ boot }: { boot?: HeroBoot | null }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [stageRef, inView] = useInView<HTMLDivElement>("0px");
   const reduce = useReducedMotion();
-  const shared = useRef<Shared>({ progress: 0, pointer: new THREE.Vector2(), mobile: false, ball: new THREE.Vector3(2.1, PITCH_Y + R, 0), scale: 1, landedAt: -1, smooth: 0 });
+  const shared = useRef<Shared>({ progress: 0, pointer: new THREE.Vector2(), mobile: false, ball: new THREE.Vector3(2.1, PITCH_Y + R, 0), scale: 1, smooth: 0 });
   const heroText = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
 
